@@ -7,6 +7,7 @@ struct RecentsView: View {
     let onSelect: (ContactInfo) -> Void
 
     @Environment(\.modelContext) private var context
+    @Environment(\.openURL) private var openURL
     @State private var selection = Set<String>()
     @State private var editMode = EditMode.inactive
     @State private var confirmClear = false
@@ -98,8 +99,10 @@ struct RecentsView: View {
 
     private func row(_ event: Event) -> some View {
         let contact = store.byKey[event.key]
-        return Button {
-            if let contact { onSelect(contact) }
+        // 전화 앱처럼 행을 누르면 발신, ⓘ를 누르면 상세
+        return HStack(spacing: 4) {
+        Button {
+            call(event, contact: contact)
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: event.isCall ? "phone.arrow.up.right" : "note.text")
@@ -114,6 +117,30 @@ struct RecentsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        if let contact {
+            Button { onSelect(contact) } label: {
+                Image(systemName: "info.circle")
+                    .font(.title3)
+                    .foregroundStyle(.tint)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("상세 보기")
+        }
+        }
+    }
+
+    private func call(_ event: Event, contact: ContactInfo?) {
+        guard !editMode.isEditing else { return }
+        if let contact, let phone = contact.phones.first(where: { $0.key == event.key }) ?? contact.phones.first {
+            ContactActions.call(phone, contact: contact, context: context, openURL: openURL)
+        } else if !event.key.isEmpty, event.key.allSatisfy(\.isNumber), let url = URL(string: "tel://\(event.key)") {
+            context.insert(CallLog(phoneKey: event.key))
+            openURL(url)
         }
     }
 }

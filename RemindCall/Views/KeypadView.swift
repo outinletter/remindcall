@@ -13,6 +13,8 @@ struct KeypadView: View {
     @AppStorage("labelEnabled") private var labelEnabled = false
     @State private var number = ""
     @State private var showLabelEditor = false
+    @State private var keySize: CGFloat = 74
+    @ScaledMetric(relativeTo: .largeTitle) private var numberFontSize: CGFloat = 38
     @Query(filter: #Predicate<ContactProfile> { $0.isFavorite }) private var favorites: [ContactProfile]
     @Query(sort: \CallLog.calledAt, order: .reverse) private var calls: [CallLog]
     @Query(sort: \ContactNote.createdAt, order: .reverse) private var notes: [ContactNote]
@@ -56,6 +58,14 @@ struct KeypadView: View {
     }
 
     var body: some View {
+        content
+            // 작은 화면에서는 키를 줄여 번호 칸과 목록이 들어갈 자리를 남긴다.
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                keySize = min(74, max(58, (height - 190) / 6.2))
+            }
+    }
+
+    private var content: some View {
         VStack(spacing: 0) {
             // 남는 공간만 쓰고, 넘치면 그 안에서 스크롤한다(키패드는 밀리지 않음).
             // 목록이 짧으면 키패드 쪽(아래)에 붙이고, 길면 1순위가 보이는 맨 위부터 스크롤한다.
@@ -75,8 +85,8 @@ struct KeypadView: View {
 
             HStack {
                 Spacer(minLength: 44)
-                Text(number.isEmpty ? " " : number)
-                    .font(.system(size: 38, weight: .light, design: .rounded))
+                Text(number.isEmpty ? " " : Self.formatted(number))
+                    .font(.system(size: min(numberFontSize, 48), weight: .light, design: .rounded))
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
@@ -93,30 +103,29 @@ struct KeypadView: View {
                 } else {
                     Button { number.removeLast() } label: {
                         Image(systemName: "delete.left").font(.title3).foregroundStyle(.secondary)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .accessibilityLabel("지우기")
-                    .frame(width: 44)
                     .simultaneousGesture(LongPressGesture().onEnded { _ in number = "" })
                 }
             }
             .padding(.horizontal, 16)
             .frame(height: 64)
 
-            VStack(spacing: 14) {
+            VStack(spacing: keySize < 74 ? 10 : 14) {
                 ForEach(rows, id: \.self) { row in
                     HStack(spacing: 30) {
                         ForEach(row, id: \.self) { key in
-                            Button { number.append(key) } label: { KeyFace(key: key) }
-                                .buttonStyle(KeyPressStyle())
-                                .accessibilityLabel(Self.spoken(key))
+                            keyButton(key)
                         }
                     }
                 }
                 Button(action: dial) {
                     Image(systemName: "phone.fill")
-                        .font(.system(size: 34))
+                        .font(.system(size: keySize * 0.46))
                         .foregroundStyle(.white)
-                        .frame(width: 74, height: 74)
+                        .frame(width: keySize, height: keySize)
                         .background(Color(red: 0.2, green: 0.78, blue: 0.35), in: Circle())
                 }
                 .buttonStyle(KeyPressStyle())
@@ -125,8 +134,57 @@ struct KeypadView: View {
             }
             .sensoryFeedback(.selection, trigger: number) // 키를 누를 때 가벼운 햅틱
             .padding(.top, 4)
-            .padding(.bottom, 56) // iOS 전화 앱처럼 통화 버튼과 탭 바 사이를 넉넉히
+            .padding(.bottom, keySize < 74 ? 20 : 56) // iOS 전화 앱처럼 통화 버튼과 탭 바 사이를 넉넉히
         }
+    }
+
+    /// 0은 길게 누르면 +가 입력된다.
+    @ViewBuilder
+    private func keyButton(_ key: String) -> some View {
+        if key == "0" {
+            KeyFace(key: key, size: keySize)
+                .modifier(ZeroKey(tap: { number.append("0") }, hold: { number.append("+") }))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Self.spoken(key))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { number.append("0") }
+                .accessibilityAction(named: Text(verbatim: "+")) { number.append("+") }
+        } else {
+            Button { number.append(key) } label: { KeyFace(key: key, size: keySize) }
+                .buttonStyle(KeyPressStyle())
+                .accessibilityLabel(Self.spoken(key))
+        }
+    }
+
+    private struct ZeroKey: ViewModifier {
+        let tap: () -> Void
+        let hold: () -> Void
+        @State private var pressed = false
+
+        func body(content: Content) -> some View {
+            content
+                .brightness(pressed ? 0.25 : 0)
+                .contentShape(Circle())
+                .onTapGesture(perform: tap)
+                .onLongPressGesture(minimumDuration: 0.5, perform: hold) { pressed = $0 }
+        }
+    }
+
+    /// 국내 번호에 하이픈을 넣어 보여 준다. +·*·#가 있으면 입력 그대로 둔다.
+    private static func formatted(_ raw: String) -> String {
+        guard raw.allSatisfy(\.isNumber), raw.count > 3, raw.count <= 11 else { return raw }
+        let head: Int
+        if raw.hasPrefix("02") { head = 2 }
+        else if raw.hasPrefix("0") { head = 3 }
+        else if raw.hasPrefix("1"), raw.count <= 8 { head = 4 }
+        else { return raw }
+        guard raw.count > head else { return raw }
+        let first = String(raw.prefix(head))
+        let rest = String(raw.dropFirst(head))
+        if head == 4 || rest.count <= 4 { return "\(first)-\(rest)" }
+        if rest.count > 8 { return raw }
+        let middle = rest.count == 8 ? 4 : 3
+        return "\(first)-\(rest.prefix(middle))-\(rest.dropFirst(middle))"
     }
 
     @ViewBuilder
@@ -177,19 +235,20 @@ struct KeypadView: View {
     /// iOS 전화 앱처럼 숫자 아래에 문자 표시
     private struct KeyFace: View {
         let key: String
+        let size: CGFloat
         private static let letters = ["2": "ABC", "3": "DEF", "4": "GHI", "5": "JKL", "6": "MNO",
                                       "7": "PQRS", "8": "TUV", "9": "WXYZ", "0": "+"]
         var body: some View {
             VStack(spacing: -2) {
                 Text(key)
-                    .font(.system(size: key == "*" ? 42 : 34, weight: .regular))
+                    .font(.system(size: size * (key == "*" ? 0.57 : 0.46), weight: .regular))
                     .offset(y: key == "*" ? 6 : 0)
                 if let sub = Self.letters[key] {
                     Text(sub).font(.system(size: 10, weight: .bold)).tracking(2)
                 }
             }
             .foregroundStyle(.primary)
-            .frame(width: 74, height: 74)
+            .frame(width: size, height: size)
             .background(Color(.systemGray5), in: Circle())
         }
     }
@@ -216,7 +275,11 @@ struct KeypadView: View {
     }
 
     private func dial() {
-        guard !number.isEmpty else { return }
+        // 전화 앱처럼, 비어 있을 때 통화 버튼을 누르면 마지막에 건 번호를 불러온다.
+        guard !number.isEmpty else {
+            number = calls.first?.phoneKey ?? ""
+            return
+        }
         let key = PhoneKey.make(number)
         context.insert(CallLog(phoneKey: key))
         if postCallEnabled {

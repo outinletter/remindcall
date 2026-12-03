@@ -8,6 +8,11 @@ struct FavoritesView: View {
     @AppStorage("favFieldOrder") private var orderRaw = InfoField.favOrder
     @AppStorage("favFieldEnabled") private var enabledRaw = InfoField.favEnabled
     @State private var showSettings = false
+    @State private var showReorder = false
+    @AppStorage("favContactOrder") private var contactOrderRaw = ""
+
+    @Environment(\.modelContext) private var context
+    @Environment(\.openURL) private var openURL
 
     @Query private var profiles: [ContactProfile]
     @Query private var notes: [ContactNote]
@@ -15,9 +20,17 @@ struct FavoritesView: View {
 
     private var favoriteContacts: [ContactInfo] {
         var seen = Set<String>()
-        return profiles.filter(\.isFavorite)
+        let found = profiles.filter(\.isFavorite)
             .compactMap { store.byKey[$0.phoneKey] }
             .filter { seen.insert($0.id).inserted }
+        // 직접 정한 순서대로, 새로 추가한 항목은 이름순으로 뒤에 둔다.
+        let order = contactOrderRaw.split(separator: "\n").map(String.init)
+        let rank = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        return found.sorted {
+            let a = rank[$0.primaryKey] ?? .max, b = rank[$1.primaryKey] ?? .max
+            if a != b { return a < b }
+            return $0.name.localizedStandardCompare($1.name) == .orderedAscending
+        }
     }
 
     var body: some View {
@@ -32,10 +45,20 @@ struct FavoritesView: View {
             }
             .navigationTitle("즐겨찾기")
             .toolbar {
+                if favoriteContacts.count > 1 {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("순서 편집") { showReorder = true }
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showSettings = true } label: {
                         Image(systemName: "slider.horizontal.3")
                     }
+                }
+            }
+            .sheet(isPresented: $showReorder) {
+                FavoriteOrderView(contacts: favoriteContacts) {
+                    contactOrderRaw = $0.map(\.primaryKey).joined(separator: "\n")
                 }
             }
             .sheet(isPresented: $showSettings) {
@@ -111,7 +134,14 @@ struct FavoritesView: View {
 
     private func cardButton(_ contact: ContactInfo, fields: [InfoField], memos: [String: ContactNote],
                             tagsByKey: [String: [String]], last: [String: Date]) -> some View {
-        Button { onSelect(contact) } label: {
+        // 탭하면 바로 전화(번호가 없으면 상세 카드). 상세 카드는 길게 눌러 연다.
+        Button {
+            if let phone = contact.phones.first {
+                ContactActions.call(phone, contact: contact, context: context, openURL: openURL)
+            } else {
+                onSelect(contact)
+            }
+        } label: {
             FavoriteCard(
                 contact: contact, fields: fields,
                 memo: contact.allKeys.compactMap { memos[$0] }.max { $0.createdAt < $1.createdAt }?.body,
@@ -120,7 +150,16 @@ struct FavoritesView: View {
             )
         }
         .buttonStyle(.plain)
-        .contactMenu(contact, isFavorite: true)
+        .contactMenu(contact, isFavorite: true, onOpen: { onSelect(contact) })
+        .overlay(alignment: .topTrailing) {
+            Button { onSelect(contact) } label: {
+                Image(systemName: "info.circle")
+                    .font(.title3)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("상세 보기")
+        }
     }
 
     private var latestMemos: [String: ContactNote] {
@@ -136,6 +175,33 @@ struct FavoritesView: View {
         for call in calls { result[call.phoneKey] = max(result[call.phoneKey] ?? .distantPast, call.calledAt) }
         for note in notes { result[note.phoneKey] = max(result[note.phoneKey] ?? .distantPast, note.createdAt) }
         return result
+    }
+}
+
+private struct FavoriteOrderView: View {
+    @State var contacts: [ContactInfo]
+    let onSave: ([ContactInfo]) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(contacts) { Text($0.name) }
+                    .onMove { contacts.move(fromOffsets: $0, toOffset: $1) }
+            }
+            .environment(\.editMode, .constant(.active))
+            .navigationTitle("순서 편집")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("취소") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("완료") {
+                        onSave(contacts)
+                        dismiss()
+                    }
+                }
+            }
+        }
     }
 }
 

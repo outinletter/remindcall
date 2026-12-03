@@ -46,6 +46,7 @@ struct ContactMenuModifier: ViewModifier {
     let contact: ContactInfo
     let isFavorite: Bool
     var swipe = false
+    var onOpen: (() -> Void)?
 
     @Environment(\.modelContext) private var context
     @Environment(\.openURL) private var openURL
@@ -85,6 +86,9 @@ struct ContactMenuModifier: ViewModifier {
     @ViewBuilder
     private var menu: some View {
         let phones = contact.phones
+        if let onOpen {
+            Button(action: onOpen) { Label("상세 보기", systemImage: "person.text.rectangle") }
+        }
         if phones.count == 1, let phone = phones.first {
             Button { ContactActions.call(phone, contact: contact, context: context, openURL: openURL) } label: {
                 Label("전화", systemImage: "phone")
@@ -120,7 +124,8 @@ struct ContactMenuModifier: ViewModifier {
 }
 
 extension View {
-    func contactMenu(_ contact: ContactInfo, isFavorite: Bool, swipe: Bool = false) -> some View {
-        modifier(ContactMenuModifier(contact: contact, isFavorite: isFavorite, swipe: swipe))
+    func contactMenu(_ contact: ContactInfo, isFavorite: Bool, swipe: Bool = false,
+                     onOpen: (() -> Void)? = nil) -> some View {
+        modifier(ContactMenuModifier(contact: contact, isFavorite: isFavorite, swipe: swipe, onOpen: onOpen))
     }
 }
