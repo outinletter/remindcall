@@ -10,6 +10,21 @@ struct FavoritesView: View {
     @State private var showSettings = false
     @State private var showReorder = false
     @AppStorage("favContactOrder") private var contactOrderRaw = ""
+    @AppStorage("favSort") private var sort = FavoriteSort.manual
+
+    private enum FavoriteSort: String, CaseIterable {
+        case manual, name, recent, stale, birthday
+
+        var title: String {
+            switch self {
+            case .manual: L("직접 정한 순서")
+            case .name: L("이름순")
+            case .recent: L("최근 연락순")
+            case .stale: L("연락 오래된 순")
+            case .birthday: L("생일 임박순")
+            }
+        }
+    }
 
     @Environment(\.modelContext) private var context
     @Environment(\.openURL) private var openURL
@@ -26,8 +41,20 @@ struct FavoritesView: View {
         // 직접 정한 순서대로, 새로 추가한 항목은 이름순으로 뒤에 둔다.
         let order = contactOrderRaw.split(separator: "\n").map(String.init)
         let rank = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        let last = sort == .recent || sort == .stale ? lastContactDates : [:]
+        // 작을수록 앞. 같으면 이름순
+        func value(_ c: ContactInfo) -> Double {
+            switch sort {
+            case .manual: return Double(rank[c.primaryKey] ?? .max)
+            case .name: return 0
+            case .recent, .stale:
+                guard let date = c.allKeys.compactMap({ last[$0] }).max() else { return .greatestFiniteMagnitude }
+                return date.timeIntervalSince1970 * (sort == .recent ? -1 : 1)
+            case .birthday: return Double(c.birthday?.nextBirthday()?.days ?? .max)
+            }
+        }
         return found.sorted {
-            let a = rank[$0.primaryKey] ?? .max, b = rank[$1.primaryKey] ?? .max
+            let a = value($0), b = value($1)
             if a != b { return a < b }
             return $0.name.localizedStandardCompare($1.name) == .orderedAscending
         }
@@ -43,10 +70,20 @@ struct FavoritesView: View {
             .listStyle(.plain)
             .navigationTitle("즐겨찾기")
             .toolbar {
-                if favoriteContacts.count > 1 {
+                if sort == .manual, favoriteContacts.count > 1 {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("순서 편집") { showReorder = true }
                     }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Picker("정렬", selection: $sort) {
+                            ForEach(FavoriteSort.allCases, id: \.self) { Text($0.title).tag($0) }
+                        }
+                    } label: {
+                        Image(systemName: "arrow.up.arrow.down.circle")
+                    }
+                    .accessibilityLabel("정렬")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showSettings = true } label: {
@@ -143,8 +180,8 @@ struct FavoritesView: View {
         .overlay(alignment: .topTrailing) {
             Button { onSelect(contact) } label: {
                 Image(systemName: "info.circle")
-                    .font(.title3)
-                    .frame(width: 44, height: 44)
+                    .font(.title)
+                    .frame(width: 56, height: 56)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
@@ -219,7 +256,7 @@ struct FavoriteCard: View {
         }
         .padding(.vertical, 12)
         .padding(.leading, 12)
-        .padding(.trailing, 44) // ⓘ 버튼 자리
+        .padding(.trailing, 56) // ⓘ 버튼 자리
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .contentShape(Rectangle())
     }

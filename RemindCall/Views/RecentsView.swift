@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// RemindCall에서 건 통화와 남긴 메모를 시간순으로 보여 준다.
+/// RemindCall에서 건 통화와 남긴 메모를 연락처별로 묶어 최근 활동순으로 보여 준다.
 struct RecentsView: View {
     let store: ContactsStore
     let onSelect: (ContactInfo) -> Void
@@ -12,6 +12,8 @@ struct RecentsView: View {
     @State private var editMode = EditMode.inactive
     @State private var confirmClear = false
     @State private var filter = Filter.all
+    @State private var expanded = Set<String>()
+    @State private var pendingDelete: ContactGroup?
 
     private enum Filter { case all, calls, notes }
     @Query(sort: \CallLog.calledAt, order: .reverse) private var calls: [CallLog]
@@ -27,17 +29,29 @@ struct RecentsView: View {
         let note: ContactNote?
     }
 
-    private var events: [Event] {
-        let callEvents = calls.prefix(100).map {
+    private struct ContactGroup: Identifiable {
+        let id: String
+        let contact: ContactInfo?
+        let events: [Event] // 최신순
+        var latest: Event { events[0] }
+    }
+
+    /// 같은 연락처(번호가 여러 개여도)는 하나로 묶는다.
+    private var groups: [ContactGroup] {
+        let callEvents = filter == .notes ? [] : calls.map {
             Event(id: "c-\(String(describing: $0.persistentModelID))", key: $0.phoneKey,
                   date: $0.calledAt, isCall: true, text: L("RemindCall에서 건 통화"), call: $0, note: nil)
         }
-        let noteEvents = notes.prefix(100).map {
+        let noteEvents = filter == .calls ? [] : notes.map {
             Event(id: "n-\(String(describing: $0.persistentModelID))", key: $0.phoneKey,
                   date: $0.createdAt, isCall: false, text: $0.body, call: nil, note: $0)
         }
-        let chosen = (filter == .notes ? [] : Array(callEvents)) + (filter == .calls ? [] : Array(noteEvents))
-        return Array(chosen.sorted { $0.date > $1.date }.prefix(100))
+        let grouped = Dictionary(grouping: callEvents + noteEvents) { store.byKey[$0.key]?.id ?? $0.key }
+        let all = grouped.map { id, events in
+            let sorted = events.sorted { $0.date > $1.date }
+            return ContactGroup(id: id, contact: store.byKey[sorted[0].key], events: sorted)
+        }
+        return Array(all.sorted { $0.latest.date > $1.latest.date }.prefix(100))
     }
 
     var body: some View {
@@ -48,12 +62,22 @@ struct RecentsView: View {
                                            description: Text("RemindCall에서 건 통화와 남긴 메모가 여기에 표시됩니다."))
                 } else {
                     List(selection: $selection) {
-                        ForEach(events) { event in
-                            row(event)
-                        }
-                        .onDelete { offsets in
-                            let list = events
-                            offsets.forEach { delete(list[$0]) }
+                        ForEach(groups) { group in
+                            groupRow(group)
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    Button("삭제", role: .destructive) {
+                                        if group.events.count > 1 { pendingDelete = group }
+                                        else { delete(group) }
+                                    }
+                                    .tint(.red)
+                                }
+                            if expanded.contains(group.id), group.events.count > 1, !editMode.isEditing {
+                                ForEach(group.events.prefix(30)) { event in
+                                    detailRow(event, contact: group.contact)
+                                        .selectionDisabled()
+                                        .swipeActions { Button("삭제", role: .destructive) { delete(event) } }
+                                }
+                            }
                         }
                         Text("시스템 전화 앱의 통화 기록은 iOS 정책상 볼 수 없어, RemindCall에서 건 통화만 표시됩니다.")
                             .font(.footnote)
@@ -89,8 +113,7 @@ struct RecentsView: View {
                     }
                     ToolbarItem(placement: .bottomBar) {
                         Button(L("삭제 (\(selection.count))"), role: .destructive) {
-                            let chosen = events.filter { selection.contains($0.id) }
-                            chosen.forEach(delete)
+                            groups.filter { selection.contains($0.id) }.forEach(delete)
                             selection.removeAll()
                         }
                         .disabled(selection.isEmpty)
@@ -107,6 +130,13 @@ struct RecentsView: View {
             } message: {
                 Text("RemindCall에서 건 통화 기록과 메모가 모두 지워지며 되돌릴 수 없습니다.")
             }
+            .confirmationDialog("이 연락처의 기록을 모두 지울까요?",
+                                isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
+                                titleVisibility: .visible, presenting: pendingDelete) { group in
+                Button("삭제", role: .destructive) { delete(group) }
+            } message: { _ in
+                Text("되돌릴 수 없습니다.")
+            }
         }
     }
 
@@ -115,41 +145,86 @@ struct RecentsView: View {
         if let note = event.note { context.delete(note) }
     }
 
-    private func row(_ event: Event) -> some View {
-        let contact = store.byKey[event.key]
+    private func delete(_ group: ContactGroup) {
+        group.events.forEach(delete)
+        expanded.remove(group.id)
+    }
+
+    private func groupRow(_ group: ContactGroup) -> some View {
+        let contact = group.contact
+        let count = group.events.count
+        let isOpen = expanded.contains(group.id)
+        let preview = group.events.first { !$0.isCall } ?? group.latest
         // 전화 앱처럼 행을 누르면 발신, ⓘ를 누르면 상세
-        return HStack(spacing: 4) {
+        return HStack(spacing: 0) {
+            Button {
+                call(group.latest, contact: contact)
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: group.latest.isCall ? "phone.arrow.up.right" : "note.text")
+                        .foregroundStyle(group.latest.isCall ? .green : .yellow)
+                        .frame(width: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 4) {
+                            Text(contact?.name ?? group.latest.key).font(.body).lineLimit(1)
+                            if count > 1 { Text(verbatim: "(\(count))").font(.body).foregroundStyle(.secondary) }
+                        }
+                        .foregroundStyle(.primary)
+                        Text(preview.text).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    Spacer()
+                    Text(Self.timeText(group.latest.date))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if count > 1, !editMode.isEditing {
+                Button {
+                    withAnimation { _ = isOpen ? expanded.remove(group.id) : expanded.insert(group.id).memberAfterInsert }
+                } label: {
+                    Image(systemName: isOpen ? "chevron.up" : "chevron.down")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(isOpen ? L("접기") : L("펼치기"))
+            }
+            if let contact {
+                Button { onSelect(contact) } label: {
+                    Image(systemName: "info.circle")
+                        .font(.title3)
+                        .foregroundStyle(.tint)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("상세 보기")
+            }
+        }
+    }
+
+    private func detailRow(_ event: Event, contact: ContactInfo?) -> some View {
         Button {
             call(event, contact: contact)
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 Image(systemName: event.isCall ? "phone.arrow.up.right" : "note.text")
-                    .foregroundStyle(event.isCall ? .green : .yellow)
-                    .frame(width: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(contact?.name ?? event.key).font(.body).foregroundStyle(.primary)
-                    Text(event.text).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                }
-                Spacer()
-                Text(Self.timeText(event.date))
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(event.isCall ? .green : .yellow)
+                Text(event.text).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                Spacer()
+                Text(Self.timeText(event.date)).font(.caption).foregroundStyle(.secondary)
             }
+            .padding(.leading, 40)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        if let contact {
-            Button { onSelect(contact) } label: {
-                Image(systemName: "info.circle")
-                    .font(.title3)
-                    .foregroundStyle(.tint)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel("상세 보기")
-        }
-        }
     }
 
     /// 전화 앱처럼: 오늘은 시각, 어제, 일주일 안은 요일, 그 전은 날짜
