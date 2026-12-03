@@ -8,6 +8,7 @@ struct RemindCallApp: App {
 
     init() {
         NotificationManager.shared.setup(container: container)
+        Store.shared = container
     }
 
     var body: some Scene {

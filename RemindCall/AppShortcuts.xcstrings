@@ -1,0 +1,46 @@
+{
+  "sourceLanguage": "ko",
+  "strings": {
+    "${applicationName}로 ${contact}에게 전화": {
+      "localizations": {
+        "ko": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName}로 ${contact}에게 전화",
+              "${applicationName}로 전화"
+            ]
+          }
+        },
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Call ${contact} with ${applicationName}",
+              "Make a call with ${applicationName}"
+            ]
+          }
+        },
+        "ja": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName}で${contact}に電話",
+              "${applicationName}で電話"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "用${applicationName}给${contact}打电话",
+              "用${applicationName}打电话"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -136,6 +136,16 @@ struct CallCardView: View {
             .accessibilityLabel("닫기")
         }
         .overlay(alignment: .topTrailing) {
+            HStack(spacing: 0) {
+            ShareLink(item: ([contact.name] + contact.phones.map(\.number)).joined(separator: "\n")) {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.title3)
+                    .foregroundStyle(.white.opacity(0.8))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .padding(.vertical, 7)
+            .accessibilityLabel("공유")
             Button(action: toggleFavorite) {
                 Image(systemName: isFavorite ? "star.fill" : "star")
                     .font(.title2)
@@ -143,6 +153,7 @@ struct CallCardView: View {
                     .padding(16)
             }
             .accessibilityLabel(isFavorite ? L("즐겨찾기에서 제거") : L("즐겨찾기에 추가"))
+            }
         }
     }
 
@@ -189,7 +200,7 @@ struct CallCardView: View {
     }
 
     private var actionBar: some View {
-        HStack(spacing: 36) {
+        HStack(spacing: 24) {
             ActionButton(symbol: "message.fill", title: "메시지", tint: .white.opacity(0.18)) {
                 if contact.phones.count > 1 {
                     showMessagePicker = true
@@ -210,6 +221,14 @@ struct CallCardView: View {
                     }
                 }
             }
+            ActionButton(symbol: "video.fill", title: "FaceTime", tint: .white.opacity(0.18)) {
+                // 시스템 FaceTime 앱으로 넘긴다.
+                if let phone = contact.phones.first,
+                   let url = URL(string: "facetime://\(phone.number.filter { $0.isNumber || $0 == "+" })") {
+                    openURL(url)
+                }
+            }
+            .disabled(contact.phones.isEmpty)
             ActionButton(symbol: "square.and.pencil", title: "메모", tint: .white.opacity(0.18)) {
                 showNoteEditor = true
             }

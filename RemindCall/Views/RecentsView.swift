@@ -11,6 +11,9 @@ struct RecentsView: View {
     @State private var selection = Set<String>()
     @State private var editMode = EditMode.inactive
     @State private var confirmClear = false
+    @State private var filter = Filter.all
+
+    private enum Filter { case all, calls, notes }
     @Query(sort: \CallLog.calledAt, order: .reverse) private var calls: [CallLog]
     @Query(sort: \ContactNote.createdAt, order: .reverse) private var notes: [ContactNote]
 
@@ -33,13 +36,14 @@ struct RecentsView: View {
             Event(id: "n-\(String(describing: $0.persistentModelID))", key: $0.phoneKey,
                   date: $0.createdAt, isCall: false, text: $0.body, call: nil, note: $0)
         }
-        return Array((callEvents + noteEvents).sorted { $0.date > $1.date }.prefix(100))
+        let chosen = (filter == .notes ? [] : Array(callEvents)) + (filter == .calls ? [] : Array(noteEvents))
+        return Array(chosen.sorted { $0.date > $1.date }.prefix(100))
     }
 
     var body: some View {
         NavigationStack {
             Group {
-                if events.isEmpty {
+                if calls.isEmpty && notes.isEmpty {
                     ContentUnavailableView("기록이 없습니다", systemImage: "clock",
                                            description: Text("RemindCall에서 건 통화와 남긴 메모가 여기에 표시됩니다."))
                 } else {
@@ -59,10 +63,24 @@ struct RecentsView: View {
                     .listStyle(.plain)
                 }
             }
+            .safeAreaInset(edge: .top) {
+                if !(calls.isEmpty && notes.isEmpty) {
+                    Picker("보기", selection: $filter) {
+                        Text("전체").tag(Filter.all)
+                        Text("통화").tag(Filter.calls)
+                        Text("메모").tag(Filter.notes)
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 6)
+                    .background(.bar)
+                    .onChange(of: filter) { selection.removeAll() }
+                }
+            }
             .navigationTitle("최근")
             .environment(\.editMode, $editMode)
             .toolbar {
-                if !events.isEmpty {
+                if !(calls.isEmpty && notes.isEmpty) {
                     ToolbarItem(placement: .topBarTrailing) { EditButton() }
                 }
                 if editMode.isEditing {
@@ -113,7 +131,7 @@ struct RecentsView: View {
                     Text(event.text).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
-                Text(event.date.formatted(.relative(presentation: .numeric).locale(LanguageManager.shared.locale)))
+                Text(Self.timeText(event.date))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -132,6 +150,17 @@ struct RecentsView: View {
             .accessibilityLabel("상세 보기")
         }
         }
+    }
+
+    /// 전화 앱처럼: 오늘은 시각, 어제, 일주일 안은 요일, 그 전은 날짜
+    private static func timeText(_ date: Date) -> String {
+        let calendar = Calendar.current
+        let locale = LanguageManager.shared.locale
+        if calendar.isDateInToday(date) { return date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale)) }
+        if calendar.isDateInYesterday(date) { return L("어제") }
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: .now)).day ?? 0
+        if days > 1, days < 7 { return date.formatted(.dateTime.weekday(.wide).locale(locale)) }
+        return date.formatted(Date.FormatStyle(date: .numeric, time: .omitted, locale: locale))
     }
 
     private func call(_ event: Event, contact: ContactInfo?) {

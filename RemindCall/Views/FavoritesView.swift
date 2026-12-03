@@ -35,14 +35,12 @@ struct FavoritesView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 20) {
-                    favoriteGrid
-                    unmatchedList
-                }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
+            List {
+                favoriteRows
+                unmatchedList
+                    .listRowSeparator(.hidden)
             }
+            .listStyle(.plain)
             .navigationTitle("즐겨찾기")
             .toolbar {
                 if favoriteContacts.count > 1 {
@@ -69,38 +67,30 @@ struct FavoritesView: View {
                 ) { fields in
                     FavoriteCard(contact: .sample, fields: fields, memo: SampleData.memo,
                                  tags: SampleData.tags, lastDate: SampleData.lastDate)
-                        .frame(width: 180)
+                        .padding(.horizontal, 16)
                 }
             }
         }
     }
 
     @ViewBuilder
-    private var favoriteGrid: some View {
+    private var favoriteRows: some View {
         let contacts = favoriteContacts
         if contacts.isEmpty && unmatchedKeys.isEmpty {
             ContentUnavailableView("즐겨찾기가 없습니다", systemImage: "star",
                                    description: Text("연락처 카드의 별 버튼으로 추가하세요."))
                 .padding(.top, 40)
+                .listRowSeparator(.hidden)
         } else {
             let memos = latestMemos
             let last = lastContactDates
             let tagsByKey = Dictionary(profiles.filter { !$0.tags.isEmpty }.map { ($0.phoneKey, $0.tags) },
                                        uniquingKeysWith: { first, _ in first })
             let fields = InfoField.visible(orderRaw: orderRaw, enabledRaw: enabledRaw)
-            // 두 장씩 한 줄로 묶어, 같은 줄의 카드 높이를 맞춘다.
-            VStack(spacing: 12) {
-                ForEach(Array(stride(from: 0, to: contacts.count, by: 2)), id: \.self) { index in
-                    HStack(alignment: .top, spacing: 12) {
-                        cardButton(contacts[index], fields: fields, memos: memos, tagsByKey: tagsByKey, last: last)
-                        if index + 1 < contacts.count {
-                            cardButton(contacts[index + 1], fields: fields, memos: memos, tagsByKey: tagsByKey, last: last)
-                        } else {
-                            Color.clear.frame(maxWidth: .infinity)
-                        }
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                }
+            ForEach(contacts) { contact in
+                cardButton(contact, fields: fields, memos: memos, tagsByKey: tagsByKey, last: last)
+                    .listRowInsets(EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16))
+                    .listRowSeparator(.hidden)
             }
         }
     }
@@ -150,7 +140,6 @@ struct FavoritesView: View {
             )
         }
         .buttonStyle(.plain)
-        .contactMenu(contact, isFavorite: true, onOpen: { onSelect(contact) })
         .overlay(alignment: .topTrailing) {
             Button { onSelect(contact) } label: {
                 Image(systemName: "info.circle")
@@ -158,8 +147,10 @@ struct FavoritesView: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
+            .buttonStyle(.borderless)
             .accessibilityLabel("상세 보기")
         }
+        .contactMenu(contact, isFavorite: true, swipe: true, onOpen: { onSelect(contact) })
     }
 
     private var latestMemos: [String: ContactNote] {
@@ -213,16 +204,24 @@ struct FavoriteCard: View {
     let lastDate: Date?
 
     var body: some View {
-        VStack(spacing: 6) {
-            AvatarView(contact: contact, size: 68)
-            Text(contact.name).font(.subheadline.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
-            ForEach(fields) { field in
-                fieldView(field)
+        HStack(alignment: .top, spacing: 12) {
+            AvatarView(contact: contact, size: 52)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    Text(contact.name).font(.body.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
+                    if fields.contains(.birthday) { fieldView(.birthday) }
+                }
+                ForEach(fields.filter { $0 != .birthday }) { field in
+                    fieldView(field)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .padding(.vertical, 14).padding(.horizontal, 8)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .padding(.vertical, 12)
+        .padding(.leading, 12)
+        .padding(.trailing, 44) // ⓘ 버튼 자리
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .contentShape(Rectangle())
     }
 
     @ViewBuilder
@@ -251,7 +250,7 @@ struct FavoriteCard: View {
             if let memo, !memo.isEmpty {
                 Text(memo.replacingOccurrences(of: "\n", with: " "))
                     .font(.caption).foregroundStyle(.secondary)
-                    .lineLimit(2).multilineTextAlignment(.center)
+                    .lineLimit(2).multilineTextAlignment(.leading)
             }
         case .tags:
             if !tags.isEmpty {

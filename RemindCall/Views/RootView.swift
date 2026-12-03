@@ -59,6 +59,7 @@ struct RootView: View {
         .task {
             if !Demo.isOn { Store.normalizeKeys(context) }
             await store.requestAndLoad()
+            if !Demo.isOn { RemindCallShortcuts.updateAppShortcutParameters() }
         }
         .task(id: birthdayKey) { if !Demo.isOn { await rescheduleBirthdays() } }
         .task(id: labelKey) {

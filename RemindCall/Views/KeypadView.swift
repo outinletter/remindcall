@@ -36,8 +36,10 @@ struct KeypadView: View {
         struct Ranked { let contact: ContactInfo; let score: Int; let last: Date }
         let ranked: [Ranked] = store.contacts.compactMap { contact in
             let keys = contact.phones.map(\.key)
-            guard keys.contains(where: { $0.contains(digits) }) else { return nil }
-            var score = 0
+            let byNumber = keys.contains { $0.contains(digits) }
+            // 번호가 맞지 않으면 이름으로 찾고, 번호 일치보다 뒤에 둔다.
+            guard byNumber || (!keys.isEmpty && NameKeypad.matches(contact.name, digits: digits)) else { return nil }
+            var score = byNumber ? 16 : 0
             if keys.contains(typed) { score += 8 }
             if keys.contains(where: { $0.hasSuffix(digits) }) { score += 4 }
             if contact.allKeys.contains(where: favoriteKeys.contains) { score += 2 }
