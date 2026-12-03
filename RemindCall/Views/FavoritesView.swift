@@ -226,12 +226,17 @@ struct FavoriteCard: View {
         HStack(alignment: .top, spacing: 12) {
             AvatarView(contact: contact, size: 52)
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    Text(contact.name).font(.listName).foregroundStyle(.primary).lineLimit(1)
-                        .layoutPriority(1)
-                    // 그룹(태그)은 이름 바로 오른쪽에
-                    if fields.contains(.tags), !largeText { fieldView(.tags) }
-                    if fields.contains(.birthday) { fieldView(.birthday) }
+                // 이름·태그·생일이 한 줄에 다 안 들어가면 태그를 아랫줄로 내린다.
+                if largeText {
+                    nameRow(withTags: false)
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        nameRow(withTags: true)
+                        VStack(alignment: .leading, spacing: 6) {
+                            nameRow(withTags: false)
+                            if fields.contains(.tags) { fieldView(.tags) }
+                        }
+                    }
                 }
                 ForEach(fields.filter { $0 != .birthday && $0 != .tags }) { field in
                     fieldView(field)
@@ -245,6 +250,14 @@ struct FavoriteCard: View {
         .padding(.trailing, 44) // ⓘ 버튼 자리
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .contentShape(Rectangle())
+    }
+
+    private func nameRow(withTags: Bool) -> some View {
+        HStack(spacing: 8) {
+            Text(contact.name).font(.listName).foregroundStyle(.primary).lineLimit(1)
+            if withTags, fields.contains(.tags) { fieldView(.tags).fixedSize() }
+            if fields.contains(.birthday) { fieldView(.birthday).fixedSize() }
+        }
     }
 
     @ViewBuilder

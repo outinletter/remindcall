@@ -1,6 +1,6 @@
 import os
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
-D="/Users/imac/Downloads/IMG_%d.PNG"
+D="/Users/imac/Downloads/IMG_%s.PNG"
 OUT="/Volumes/Data/Project/RemindCall/app-store/screenshots"
 W,H=1206,2622
 FONTS={"ko":("/System/Library/Fonts/AppleSDGothicNeo.ttc",(6,0)),  # bold idx, regular idx guessed
@@ -19,26 +19,26 @@ def font(lang,size,bold):
         return ImageFont.truetype(p,size)
     return ImageFont.truetype(f,size,index=x[0] if bold else x[1])
 SL={
-"ko":[(8110,"번호만 눌러도 누군지 바로","뒷자리를 입력하면 연락처가 나타나요"),
-      (8109,"스와이프로 바로 전화·메시지","생일·메모·태그를 이름 아래에 한눈에"),
-      (8107,"소중한 사람을 한눈에","생일·메모·마지막 연락까지 카드로"),
-      (8108,"연락 기록을 한곳에","RemindCall에서 건 통화와 메모"),
-      (8111,"필요한 알림만 켜고 끄기","통화 후 메모 · 생일 · 모르는 번호 이름표")],
-"en":[(8105,"Know who it is, instantly","Type a few digits to find the contact"),
-      (8104,"Swipe to call or message","Birthdays, notes and tags under each name"),
-      (8102,"Your favorites at a glance","Birthday, notes and last contact on a card"),
-      (8103,"All your history in one place","Calls made from RemindCall and your notes"),
-      (8106,"Only the alerts you want","After-call notes · Birthdays · Unknown labels")],
-"ja":[(8115,"番号を押すだけで誰か分かる","下桁を入力すると連絡先が表示されます"),
-      (8114,"スワイプで電話・メッセージ","誕生日・メモ・タグを名前の下に"),
-      (8112,"大切な人をひと目で","誕生日・メモ・最後の連絡をカードで"),
-      (8113,"連絡の記録をひとつに","RemindCallからの発信とメモ"),
-      (8116,"必要な通知だけをオンに","通話後メモ・誕生日・不明な番号のラベル")],
-"zh-Hans":[(8120,"按几位号码就知道是谁","输入号码后几位即可显示联系人"),
-      (8119,"滑动即可拨打或发信息","生日、备忘录、标签一目了然"),
-      (8117,"重要的人一目了然","生日、备忘录、最近联系都在卡片上"),
-      (8118,"联系记录集中查看","从RemindCall拨出的电话和备忘录"),
-      (8121,"只开启需要的提醒","通话后备忘 · 生日 · 陌生号码标签")],
+"ko":[(9438,"번호만 눌러도 누군지 바로","뒷자리를 입력하면 연락처가 나타나요"),
+      (9417,"즐겨찾기를 누르면 바로 전화","태그·생일·메모를 한눈에"),
+      (9419,"통화 전에 한 번 더 기억","생일과 메모를 카드에서 확인하고 바로 적기"),
+      (9418,"연락 기록은 사람별로","펼쳐 보고 통화·메모로 골라 보기"),
+      (9420,"필요한 알림만 켜고 끄기","통화 후 메모 · 생일 · 모르는 번호 이름표")],
+"en":[(9421,"Know who it is, instantly","Type a few digits to find the contact"),
+      ("9439 2","Tap a favorite to call","Tags, birthdays and notes at a glance"),
+      (9425,"Remember before you call","Check birthdays and notes, add new ones"),
+      ("9440 2","History grouped by person","Expand it, or filter calls and notes"),
+      (9424,"Only the alerts you want","After-call notes · Birthdays · Unknown labels")],
+"ja":[(9426,"番号を押すだけで誰か分かる","下桁を入力すると連絡先が表示されます"),
+      (9428,"お気に入りはタップで発信","タグ・誕生日・メモをひと目で"),
+      (9431,"電話の前にもう一度確認","誕生日とメモを見て、その場で追記"),
+      (9429,"履歴は相手ごとにまとめて","開いて確認、通話とメモで絞り込み"),
+      (9430,"必要な通知だけをオンに","通話後メモ・誕生日・不明な番号のラベル")],
+"zh-Hans":[(9432,"按几位号码就知道是谁","输入号码后几位即可显示联系人"),
+      (9434,"轻点个人收藏即可拨打","标签、生日、备忘录一目了然"),
+      (9437,"打电话前先想起来","查看生日和备忘录，随手记录"),
+      (9435,"记录按联系人归类","展开查看，按通话或备忘录筛选"),
+      (9436,"只开启需要的提醒","通话后备忘 · 生日 · 陌生号码标签")],
 }
 STYLES={"indigo":((67,56,202),(15,23,42),(255,255,255),(199,210,254),(255,255,255)),
         "black":((28,28,30),(0,0,0),(255,255,255),(174,174,178),(72,72,74)),
@@ -67,7 +67,10 @@ for lang,slides in SL.items():
     for i,(img,title,sub) in enumerate(slides,1):
         if ONLY and i!=int(ONLY.split(":")[1]): continue
         c=gradient()
-        shot=Image.open(D%img).convert("RGB"); sw=935; sh=int(shot.height*sw/shot.width)
+        shot=Image.open(D%img).convert("RGB")
+        # 사진 앱에서 넘어올 때 생긴 "◀ Photos" 표시를 지운다.
+        if str(img).endswith(" 2"): ImageDraw.Draw(shot).rectangle((20,101,260,142),fill=shot.getpixel((10,120)))
+        sw=935; sh=int(shot.height*sw/shot.width)
         shot=shot.resize((sw,sh),Image.LANCZOS); x,y=(W-sw)//2,487
         sd=Image.new("RGBA",(W,H),(0,0,0,0)); ImageDraw.Draw(sd).rounded_rectangle((x,y+24,x+sw,y+sh+24),84,fill=(0,0,0,120))
         c=Image.alpha_composite(c.convert("RGBA"),sd.filter(ImageFilter.GaussianBlur(36))).convert("RGB")
