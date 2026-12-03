@@ -1,4 +1,5 @@
 import CallKit
+import CloudKit
 import SwiftData
 import SwiftUI
 
@@ -14,6 +15,10 @@ struct SettingsView: View {
     @AppStorage("labelEnabled") private var labelEnabled = false
 
     @Query private var labels: [NumberLabel]
+    @Query private var profiles: [ContactProfile]
+    @Query private var notes: [ContactNote]
+    @Query private var calls: [CallLog]
+    @State private var cloudStatus: CKAccountStatus?
     @State private var showDenied = false
     @State private var directoryStatus: CXCallDirectoryManager.EnabledStatus = .unknown
     @Environment(\.openURL) private var openURL
@@ -24,6 +29,7 @@ struct SettingsView: View {
                 postCallSection
                 birthdaySection
                 labelSection
+                dataSection
                 infoSection
             }
             .navigationTitle("설정")
@@ -36,6 +42,10 @@ struct SettingsView: View {
                 Text("설정에서 RemindCall의 알림을 허용한 뒤 다시 켜 주세요.")
             }
             .task { directoryStatus = await LabelDirectory.status() }
+            .task {
+                guard !Demo.isOn else { cloudStatus = .available; return }
+                cloudStatus = try? await CKContainer(identifier: "iCloud.com.addvalue.remindcall").accountStatus()
+            }
             .onChange(of: labelEnabled) {
                 Task {
                     // 기능을 켜거나 끈 직후 확장 상태를 다시 확인한다.
@@ -124,6 +134,32 @@ struct SettingsView: View {
             Text("수신 전화")
         } footer: {
             Text("연락처에 없는 번호에서 전화가 오면 정해 둔 이름표(예: 배달 기사)가 수신 화면에 표시됩니다. 전화 앱 설정에서 RemindCall을 허용해야 하며, 이름표 한 줄만 표시할 수 있어요.")
+        }
+    }
+
+    // MARK: 저장 데이터
+
+    private var dataSection: some View {
+        Section {
+            LabeledContent("iCloud", value: cloudText)
+            LabeledContent("즐겨찾기", value: L("\(profiles.filter(\.isFavorite).count)개"))
+            LabeledContent("메모", value: L("\(notes.count)개"))
+            LabeledContent("통화 기록", value: L("\(calls.count)개"))
+        } header: {
+            Text("저장 데이터")
+        } footer: {
+            Text("즐겨찾기·메모·통화 기록은 이 기기와 내 iCloud에 저장됩니다. 항목이 사라지면 여기의 상태와 개수를 확인하세요.")
+        }
+    }
+
+    private var cloudText: String {
+        if Store.isLocalOnly { return L("이 기기에만 저장 중") }
+        switch cloudStatus {
+        case .available: return L("사용 가능")
+        case .noAccount: return L("로그인 안 됨")
+        case .restricted: return L("제한됨")
+        case nil: return L("상태 확인 중")
+        default: return L("일시적으로 사용할 수 없음")
         }
     }
 

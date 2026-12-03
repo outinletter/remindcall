@@ -17,7 +17,9 @@ struct CallCardView: View {
     @AppStorage("postCallEnabled") private var postCallEnabled = false
     @AppStorage("postCallMinutes") private var postCallMinutes = 10
 
-    @State private var showNoteEditor = false
+    @State private var memoDraft = ""
+    @FocusState private var memoFocused: Bool
+    @State private var memoRequest = 0
     @State private var showTagEditor = false
     @State private var showNumberPicker = false
     @State private var showMessagePicker = false
@@ -54,13 +56,16 @@ struct CallCardView: View {
 
             VStack(spacing: 0) {
                 header
+                ScrollViewReader { scroller in
                 ScrollView {
                     VStack(spacing: 14) {
                         PhoneCard(phones: contact.phones, onCall: call)
                         if let birthday = contact.birthday, birthday.nextBirthday() != nil {
                             BirthdayCard(birthday: birthday)
                         }
-                        MemoCard(notes: notes, onDelete: { context.delete($0) })
+                        MemoCard(notes: notes, draft: $memoDraft, focused: $memoFocused,
+                                 onDelete: { context.delete($0) }, onSave: saveMemo)
+                            .id("memo")
                         TagCard(tags: tags, onEdit: { showTagEditor = true })
                         HistoryCard(calls: calls)
                     }
@@ -74,18 +79,24 @@ struct CallCardView: View {
                 }
                 .coordinateSpace(name: "cardScroll")
                 .onPreferenceChange(ScrollOffsetKey.self) { scrollY = $0 }
-                actionBar
+                .scrollDismissesKeyboard(.interactively)
+                // 아래 '메모' 버튼: 메모란으로 이동해 바로 입력
+                .onChange(of: memoRequest) {
+                    withAnimation { scroller.scrollTo("memo", anchor: .top) }
+                    memoFocused = true
+                }
+                }
+                // 입력 중에는 키보드 위 공간을 메모에 쓴다.
+                if !memoFocused { actionBar }
             }
         }
         .offset(dragOffset)
         .background(Color.black.ignoresSafeArea())
         .simultaneousGesture(dismissGesture)
         .preferredColorScheme(.dark)
-        .sheet(isPresented: $showNoteEditor) {
-            NoteEditorView { text in
-                context.insert(ContactNote(phoneKey: contact.primaryKey, body: text))
-            }
-        }
+        // 저장을 누르지 않고 벗어나거나 화면을 닫아도 적은 내용은 남긴다.
+        .onChange(of: memoFocused) { _, isOn in if !isOn { saveMemo() } }
+        .onDisappear(perform: saveMemo)
         .sheet(isPresented: $showTagEditor) {
             TagEditorView(tags: tags) { newTags in
                 if let profile = profiles.first {
@@ -107,6 +118,13 @@ struct CallCardView: View {
                 Button("\(phone.label) \(phone.number)") { message(phone) }
             }
         }
+    }
+
+    private func saveMemo() {
+        let text = memoDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        memoDraft = ""
+        context.insert(ContactNote(phoneKey: contact.primaryKey, body: text))
     }
 
     private var header: some View {
@@ -200,7 +218,7 @@ struct CallCardView: View {
     }
 
     private var actionBar: some View {
-        HStack(spacing: 24) {
+        HStack(spacing: 36) {
             ActionButton(symbol: "message.fill", title: "메시지", tint: .white.opacity(0.18)) {
                 if contact.phones.count > 1 {
                     showMessagePicker = true
@@ -221,16 +239,8 @@ struct CallCardView: View {
                     }
                 }
             }
-            ActionButton(symbol: "video.fill", title: "FaceTime", tint: .white.opacity(0.18)) {
-                // 시스템 FaceTime 앱으로 넘긴다.
-                if let phone = contact.phones.first,
-                   let url = URL(string: "facetime://\(phone.number.filter { $0.isNumber || $0 == "+" })") {
-                    openURL(url)
-                }
-            }
-            .disabled(contact.phones.isEmpty)
             ActionButton(symbol: "square.and.pencil", title: "메모", tint: .white.opacity(0.18)) {
-                showNoteEditor = true
+                memoRequest += 1
             }
         }
         .padding(.top, 10)

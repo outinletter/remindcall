@@ -85,12 +85,33 @@ struct BirthdayCard: View {
 
 struct MemoCard: View {
     let notes: [ContactNote]
+    @Binding var draft: String
+    var focused: FocusState<Bool>.Binding
     let onDelete: (ContactNote) -> Void
+    let onSave: () -> Void
+
+    private var canSave: Bool { !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
         InfoCard(title: "메모", symbol: "note.text") {
-            if notes.isEmpty {
-                Text("아래 메모 버튼으로 첫 메모를 남겨 보세요").foregroundStyle(.secondary)
+            // 줄이 늘어나면 칸 높이도 함께 커진다.
+            TextField("메모 입력", text: $draft, axis: .vertical)
+                .focused(focused)
+                .lineLimit(1...)
+                .padding(10)
+                .frame(minHeight: 44)
+                .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            if focused.wrappedValue || canSave {
+                HStack {
+                    Spacer()
+                    Button("저장") {
+                        onSave()
+                        focused.wrappedValue = false
+                    }
+                    .font(.body.weight(.semibold))
+                    .frame(minWidth: 44, minHeight: 44)
+                    .disabled(!canSave)
+                }
             }
             ForEach(notes.prefix(5)) { note in
                 VStack(alignment: .leading, spacing: 2) {
@@ -105,6 +126,8 @@ struct MemoCard: View {
                 }
             }
         }
+        .contentShape(Rectangle())
+        .onTapGesture { focused.wrappedValue = true }
     }
 }
 
@@ -181,36 +204,6 @@ struct FlowLayout: Layout {
             maxWidth = max(maxWidth, x - spacing)
         }
         return (points, CGSize(width: maxWidth, height: y + rowHeight))
-    }
-}
-
-struct NoteEditorView: View {
-    let onSave: (String) -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var text = ""
-    @FocusState private var focused: Bool
-
-    var body: some View {
-        NavigationStack {
-            TextEditor(text: $text)
-                .focused($focused)
-                .padding(.horizontal)
-                .navigationTitle("메모 추가")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("취소") { dismiss() } }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("저장") {
-                            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                            if !trimmed.isEmpty { onSave(trimmed) }
-                            dismiss()
-                        }
-                        .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    }
-                }
-                .onAppear { focused = true }
-        }
-        .presentationDetents([.medium])
     }
 }
 

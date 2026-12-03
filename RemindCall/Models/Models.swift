@@ -72,6 +72,8 @@ enum PhoneKey {
 enum Store {
     /// 단축어(App Intents)에서 통화 기록을 남길 때 쓴다.
     @MainActor static var shared: ModelContainer?
+    /// iCloud 저장소를 열지 못해 이 기기에만 저장 중인지
+    @MainActor static var isLocalOnly = false
 
     /// 예전 규칙으로 저장된 번호 키를 현재 규칙으로 맞춘다. 연락처 ID를 키로 쓴 항목은 건드리지 않는다.
     @MainActor static func normalizeKeys(_ context: ModelContext) {
@@ -98,6 +100,7 @@ enum Store {
         if let container = try? ModelContainer(for: schema, configurations: cloud) {
             return container
         }
+        isLocalOnly = true
         let local = ModelConfiguration(schema: schema, cloudKitDatabase: .none)
         return try! ModelContainer(for: schema, configurations: local)
     }
