@@ -64,6 +64,7 @@ struct RecentsView: View {
                     List(selection: $selection) {
                         ForEach(groups) { group in
                             groupRow(group)
+                                .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 8))
                                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                     Button("삭제", role: .destructive) {
                                         if group.events.count > 1 { pendingDelete = group }
@@ -74,6 +75,7 @@ struct RecentsView: View {
                             if expanded.contains(group.id), group.events.count > 1, !editMode.isEditing {
                                 ForEach(group.events.prefix(30)) { event in
                                     detailRow(event, contact: group.contact)
+                                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
                                         .selectionDisabled()
                                         .swipeActions { Button("삭제", role: .destructive) { delete(event) } }
                                 }
@@ -102,6 +104,7 @@ struct RecentsView: View {
                 }
             }
             .navigationTitle("최근")
+            .navigationBarTitleDisplayMode(.inline)
             .environment(\.editMode, $editMode)
             .toolbar {
                 if !(calls.isEmpty && notes.isEmpty) {
@@ -210,7 +213,9 @@ struct RecentsView: View {
 
     private func detailRow(_ event: Event, contact: ContactInfo?) -> some View {
         Button {
-            call(event, contact: contact)
+            // 메모는 내용을 읽는 것이 목적이라 상세 화면을 연다.
+            if !event.isCall, let contact { onSelect(contact) }
+            else { call(event, contact: contact) }
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: event.isCall ? "phone.arrow.up.right" : "note.text")

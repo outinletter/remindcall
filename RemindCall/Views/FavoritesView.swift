@@ -126,7 +126,7 @@ struct FavoritesView: View {
             let fields = InfoField.visible(orderRaw: orderRaw, enabledRaw: enabledRaw)
             ForEach(contacts) { contact in
                 cardButton(contact, fields: fields, memos: memos, tagsByKey: tagsByKey, last: last)
-                    .listRowInsets(EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16))
+                    .listRowInsets(EdgeInsets(top: 3, leading: 16, bottom: 3, trailing: 16))
                     .listRowSeparator(.hidden)
             }
         }
@@ -180,8 +180,8 @@ struct FavoritesView: View {
         .overlay(alignment: .topTrailing) {
             Button { onSelect(contact) } label: {
                 Image(systemName: "info.circle")
-                    .font(.title)
-                    .frame(width: 56, height: 56)
+                    .font(.title3)
+                    .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
@@ -254,9 +254,9 @@ struct FavoriteCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, 9)
         .padding(.leading, 12)
-        .padding(.trailing, 56) // ⓘ 버튼 자리
+        .padding(.trailing, 44) // ⓘ 버튼 자리
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .contentShape(Rectangle())
     }
