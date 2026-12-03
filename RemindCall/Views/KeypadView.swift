@@ -211,15 +211,15 @@ struct KeypadView: View {
                         HStack(spacing: 12) {
                             AvatarView(contact: contact, size: 34)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(contact.name).font(.body.weight(.semibold)).foregroundStyle(.primary)
-                                Text(contact.phones.first?.number ?? "").font(.footnote).foregroundStyle(.secondary)
+                                Text(contact.name).font(.listName).foregroundStyle(.primary)
+                                Text(contact.phones.first?.number ?? "").font(.listBody).foregroundStyle(.secondary)
                             }
                             Spacer()
                             if isFavorite(contact) {
                                 Image(systemName: "star.fill").font(.caption).foregroundStyle(.yellow)
                             }
                             if let next = contact.birthday?.nextBirthday(), next.days <= 30 {
-                                Text(next.days == 0 ? "🎂 " + L("오늘") : "🎂 D-\(next.days)").font(.caption)
+                                Text(next.days == 0 ? "🎂 " + L("오늘") : "🎂 D-\(next.days)").font(.listMeta)
                             }
                             Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.tertiary)
                         }

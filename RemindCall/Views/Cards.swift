@@ -33,7 +33,7 @@ struct PhoneCard: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(phone.number)
-                                .font(.system(size: 24, weight: .semibold, design: .rounded))
+                                .font(.system(.title2, design: .rounded, weight: .semibold))
                                 .monospacedDigit()
                             Text(phone.label).font(.caption).foregroundStyle(.secondary)
                         }
@@ -100,7 +100,7 @@ struct MemoCard: View {
                 .lineLimit(1...)
                 .padding(10)
                 .frame(minHeight: 44)
-                .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             if focused.wrappedValue || canSave {
                 HStack {
                     Spacer()
@@ -142,13 +142,16 @@ struct TagCard: View {
                     Text(tag)
                         .font(.subheadline)
                         .padding(.horizontal, 12).padding(.vertical, 6)
-                        .background(.white.opacity(0.15), in: Capsule())
+                        .background(Color.primary.opacity(0.12), in: Capsule())
+                        .frame(minHeight: 44)
                 }
                 Button(action: onEdit) {
                     Label(tags.isEmpty ? L("태그 추가") : L("편집"), systemImage: "plus")
                         .font(.subheadline)
                         .padding(.horizontal, 12).padding(.vertical, 6)
-                        .overlay(Capsule().strokeBorder(.white.opacity(0.35)))
+                        .overlay(Capsule().strokeBorder(Color.primary.opacity(0.3)))
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                 }
             }
         }

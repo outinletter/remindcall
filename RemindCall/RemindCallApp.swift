@@ -3,6 +3,7 @@ import SwiftUI
 
 @main
 struct RemindCallApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     private let container = Store.makeContainer()
     @State private var language = LanguageManager.shared
 

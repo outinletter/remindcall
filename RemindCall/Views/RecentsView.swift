@@ -8,6 +8,7 @@ struct RecentsView: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.openURL) private var openURL
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selection = Set<String>()
     @State private var editMode = EditMode.inactive
     @State private var confirmClear = false
@@ -64,7 +65,7 @@ struct RecentsView: View {
                     List(selection: $selection) {
                         ForEach(groups) { group in
                             groupRow(group)
-                                .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 2, trailing: 8))
+                                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 8))
                                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                     Button("삭제", role: .destructive) {
                                         if group.events.count > 1 { pendingDelete = group }
@@ -75,7 +76,7 @@ struct RecentsView: View {
                             if expanded.contains(group.id), group.events.count > 1, !editMode.isEditing {
                                 ForEach(group.events.prefix(30)) { event in
                                     detailRow(event, contact: group.contact)
-                                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                                         .selectionDisabled()
                                         .swipeActions { Button("삭제", role: .destructive) { delete(event) } }
                                 }
@@ -92,25 +93,21 @@ struct RecentsView: View {
                     .listStyle(.plain)
                 }
             }
-            .safeAreaInset(edge: .top) {
-                if !(calls.isEmpty && notes.isEmpty) {
-                    Picker("보기", selection: $filter) {
-                        Text("전체").tag(Filter.all)
-                        Text("통화").tag(Filter.calls)
-                        Text("메모").tag(Filter.notes)
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 6)
-                    .background(.bar)
-                    .onChange(of: filter) { selection.removeAll() }
-                }
-            }
             .navigationTitle("최근")
-            .navigationBarTitleDisplayMode(.inline)
             .environment(\.editMode, $editMode)
             .toolbar {
                 if !(calls.isEmpty && notes.isEmpty) {
+                    // 기본 전화 앱처럼 필터는 상단 바 가운데, 제목은 큰 글씨
+                    ToolbarItem(placement: .principal) {
+                        Picker("보기", selection: $filter) {
+                            Text("전체").tag(Filter.all)
+                            Text("통화").tag(Filter.calls)
+                            Text("메모").tag(Filter.notes)
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(width: editMode.isEditing ? 160 : 200)
+                        .onChange(of: filter) { selection.removeAll() }
+                    }
                     ToolbarItem(placement: .topBarTrailing) { EditButton() }
                 }
                 if editMode.isEditing {
@@ -170,17 +167,17 @@ struct RecentsView: View {
                     Image(systemName: group.latest.isCall ? "phone.arrow.up.right" : "note.text")
                         .foregroundStyle(group.latest.isCall ? .green : .yellow)
                         .frame(width: 28)
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 4) {
-                            Text(contact?.name ?? group.latest.key).font(.body).lineLimit(1)
-                            if count > 1 { Text(verbatim: "(\(count))").font(.body).foregroundStyle(.secondary) }
+                            Text(contact?.name ?? group.latest.key).font(.listName).lineLimit(1)
+                            if count > 1 { Text(verbatim: "(\(count))").font(.listName.weight(.regular)).foregroundStyle(.secondary) }
                         }
                         .foregroundStyle(.primary)
-                        Text(preview.text).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                        Text(preview.text).font(.listBody).foregroundStyle(.secondary).lineLimit(1)
                     }
                     Spacer()
                     Text(Self.timeText(group.latest.date))
-                        .font(.footnote)
+                        .font(.listMeta)
                         .foregroundStyle(.secondary)
                 }
                 .frame(minHeight: 44)
@@ -189,7 +186,7 @@ struct RecentsView: View {
             .buttonStyle(.plain)
             if count > 1, !editMode.isEditing {
                 Button {
-                    withAnimation { _ = isOpen ? expanded.remove(group.id) : expanded.insert(group.id).memberAfterInsert }
+                    withAnimation(reduceMotion ? nil : .default) { _ = isOpen ? expanded.remove(group.id) : expanded.insert(group.id).memberAfterInsert }
                 } label: {
                     Image(systemName: isOpen ? "chevron.up" : "chevron.down")
                         .font(.footnote.weight(.semibold))
@@ -224,9 +221,9 @@ struct RecentsView: View {
                 Image(systemName: event.isCall ? "phone.arrow.up.right" : "note.text")
                     .font(.footnote)
                     .foregroundStyle(event.isCall ? .green : .yellow)
-                Text(event.text).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                Text(event.text).font(.listBody).foregroundStyle(.secondary).lineLimit(2)
                 Spacer()
-                Text(Self.timeText(event.date)).font(.caption).foregroundStyle(.secondary)
+                Text(Self.timeText(event.date)).font(.listMeta).foregroundStyle(.secondary)
             }
             .padding(.leading, 40)
             .frame(minHeight: 44)

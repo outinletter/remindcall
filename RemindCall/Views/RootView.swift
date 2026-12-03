@@ -33,6 +33,15 @@ struct RootView: View {
         "\(labelEnabled)|" + labels.map { $0.number + $0.label }.joined(separator: ";")
     }
 
+    private func updateQuickActions() {
+        let order = (UserDefaults.standard.string(forKey: "favContactOrder") ?? "").split(separator: "\n").map(String.init)
+        var seen = Set<String>()
+        let favorites = profiles.filter(\.isFavorite).compactMap { store.byKey[$0.phoneKey] }
+            .filter { seen.insert($0.id).inserted }
+            .sorted { (order.firstIndex(of: $0.primaryKey) ?? .max, $0.name) < (order.firstIndex(of: $1.primaryKey) ?? .max, $1.name) }
+        QuickActions.update(favorites: favorites)
+    }
+
     private var birthdaysToday: Int {
         store.contacts.filter { $0.birthday?.nextBirthday()?.days == 0 }.count
     }
@@ -67,6 +76,8 @@ struct RootView: View {
             LabelDirectory.sync(labels: labels.map { ($0.number, $0.label) }, enabled: labelEnabled)
         }
         .onChange(of: scenePhase) { _, phase in
+            // 홈 화면으로 나갈 때 빠른 메뉴를 즐겨찾기 순서대로 갱신한다.
+            if phase == .background, !Demo.isOn { updateQuickActions() }
             if phase == .active {
                 refreshToken = UUID()
                 // 연락처 앱에서 바뀐 이름·번호·생일을 다시 읽는다.

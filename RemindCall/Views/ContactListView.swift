@@ -162,6 +162,7 @@ struct ContactListView: View {
                 )
             }
             .contactMenu(contact, isFavorite: favorite, swipe: true)
+            .padding(.vertical, 3)
         }
         return List {
             if sort == .name && query.isEmpty {
@@ -229,23 +230,30 @@ struct ContactRow: View {
         return result
     }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var largeText: Bool { typeSize >= .xxLarge }
+
     var body: some View {
         HStack(spacing: 12) {
             AvatarView(contact: contact, size: 44)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
-                    Text(contact.name).font(.body.weight(.medium)).foregroundStyle(.primary).lineLimit(1)
+                    Text(contact.name).font(.listName).foregroundStyle(.primary).lineLimit(1)
+                        .layoutPriority(1)
+                    // 그룹(태그)은 이름과 같은 줄에
+                    if lines.contains(.tags), !largeText { tagChips }
                     Spacer(minLength: 4)
                     if let trailing {
-                        Text(trailing).font(.footnote).foregroundStyle(.secondary)
+                        Text(trailing).font(.listMeta).foregroundStyle(.secondary)
                     }
                     if showStar && isFavorite {
                         Image(systemName: "star.fill").font(.footnote).foregroundStyle(.yellow)
                     }
                 }
-                ForEach(lines) { field in
+                ForEach(lines.filter { $0 != .tags }) { field in
                     line(field)
                 }
+                if lines.contains(.tags), largeText { tagChips }
             }
         }
     }
@@ -256,11 +264,11 @@ struct ContactRow: View {
         case .company, .number:
             HStack(spacing: 6) {
                 if let text = subtitle {
-                    Text(text).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    Text(text).font(.listBody).foregroundStyle(.secondary).lineLimit(1)
                 }
                 if birthdayInline, let badge = contact.birthdayBadge {
                     Text(badge.text)
-                        .font(.caption.weight(.semibold))
+                        .font(.listMeta.weight(.semibold))
                         .foregroundStyle(badge.urgent ? .orange : .secondary)
                         .fixedSize()
                 }
@@ -268,13 +276,13 @@ struct ContactRow: View {
         case .birthday:
             if let badge = contact.birthdayBadge {
                 Text(badge.text)
-                    .font(.caption.weight(.semibold))
+                    .font(.listMeta.weight(.semibold))
                     .foregroundStyle(badge.urgent ? .orange : .secondary)
             }
         case .last:
             if let lastDate {
                 Text("연락 \(lastDate.formatted(.relative(presentation: .named).locale(LanguageManager.shared.locale)))")
-                    .font(.footnote).foregroundStyle(.secondary)
+                    .font(.listBody).foregroundStyle(.secondary)
             }
         case .memo:
             if let memo, !memo.isEmpty {
@@ -282,20 +290,26 @@ struct ContactRow: View {
                     Image(systemName: "note.text")
                     Text(memo.replacingOccurrences(of: "\n", with: " ")).lineLimit(1)
                 }
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.listBody).foregroundStyle(.secondary)
             }
         case .tags:
-            if !tags.isEmpty {
-                HStack(spacing: 6) {
-                    ForEach(tags.prefix(3), id: \.self) { tag in
-                        Text(tag)
-                            .font(.caption2)
-                            .padding(.horizontal, 8).padding(.vertical, 2)
-                            .background(.secondary.opacity(0.18), in: Capsule())
-                    }
-                    if tags.count > 3 {
-                        Text("+\(tags.count - 3)").font(.caption2).foregroundStyle(.secondary)
-                    }
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var tagChips: some View {
+        if !tags.isEmpty {
+            HStack(spacing: 4) {
+                ForEach(tags.prefix(2), id: \.self) { tag in
+                    Text(tag)
+                        .font(.caption)
+                        .lineLimit(1)
+                        .padding(.horizontal, 8).padding(.vertical, 2)
+                        .background(.secondary.opacity(0.18), in: Capsule())
+                }
+                if tags.count > 2 {
+                    Text("+\(tags.count - 2)").font(.caption).foregroundStyle(.secondary)
                 }
             }
         }

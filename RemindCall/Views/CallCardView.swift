@@ -9,6 +9,8 @@ struct CallCardView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Environment(\.openURL) private var openURL
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @Query private var notes: [ContactNote]
     @Query private var calls: [CallLog]
@@ -49,9 +51,9 @@ struct CallCardView: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [contact.tint.opacity(0.85), Color.black],
+            LinearGradient(colors: [contact.tint.opacity(colorScheme == .dark ? 0.85 : 0.35), Color(.systemBackground)],
                            startPoint: .top, endPoint: .center)
-                .background(Color.black)
+                .background(Color(.systemBackground))
                 .ignoresSafeArea()
 
             VStack(spacing: 0) {
@@ -82,7 +84,7 @@ struct CallCardView: View {
                 .scrollDismissesKeyboard(.interactively)
                 // 아래 '메모' 버튼: 메모란으로 이동해 바로 입력
                 .onChange(of: memoRequest) {
-                    withAnimation { scroller.scrollTo("memo", anchor: .top) }
+                    withAnimation(reduceMotion ? nil : .default) { scroller.scrollTo("memo", anchor: .top) }
                     memoFocused = true
                 }
                 }
@@ -91,9 +93,10 @@ struct CallCardView: View {
             }
         }
         .offset(dragOffset)
-        .background(Color.black.ignoresSafeArea())
+        .background(Color(.systemBackground).ignoresSafeArea())
         .simultaneousGesture(dismissGesture)
-        .preferredColorScheme(.dark)
+        .sensoryFeedback(.success, trigger: notes.count) { old, new in new > old }
+        .sensoryFeedback(.impact, trigger: isFavorite)
         // 저장을 누르지 않고 벗어나거나 화면을 닫아도 적은 내용은 남긴다.
         .onChange(of: memoFocused) { _, isOn in if !isOn { saveMemo() } }
         .onDisappear(perform: saveMemo)
@@ -132,7 +135,7 @@ struct CallCardView: View {
             AvatarView(contact: contact, size: 88)
                 .padding(.top, 24)
             Text(contact.name)
-                .font(.system(size: 32, weight: .semibold))
+                .font(.largeTitle.weight(.semibold))
                 .multilineTextAlignment(.center)
             if !contact.company.isEmpty {
                 Text(contact.company).font(.subheadline).foregroundStyle(.secondary)
@@ -141,6 +144,7 @@ struct CallCardView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, 24)
         .padding(.bottom, 8)
         .overlay(alignment: .topLeading) {
@@ -148,7 +152,7 @@ struct CallCardView: View {
             Button { dismiss() } label: {
                 Image(systemName: "chevron.down")
                     .font(.title3.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.8))
+                    .foregroundStyle(Color.primary.opacity(0.8))
                     .padding(16)
             }
             .accessibilityLabel("닫기")
@@ -158,7 +162,7 @@ struct CallCardView: View {
             ShareLink(item: ([contact.name] + contact.phones.map(\.number)).joined(separator: "\n")) {
                 Image(systemName: "square.and.arrow.up")
                     .font(.title3)
-                    .foregroundStyle(.white.opacity(0.8))
+                    .foregroundStyle(Color.primary.opacity(0.8))
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
@@ -167,7 +171,7 @@ struct CallCardView: View {
             Button(action: toggleFavorite) {
                 Image(systemName: isFavorite ? "star.fill" : "star")
                     .font(.title2)
-                    .foregroundStyle(isFavorite ? .yellow : .white.opacity(0.8))
+                    .foregroundStyle(isFavorite ? .yellow : Color.primary.opacity(0.8))
                     .padding(16)
             }
             .accessibilityLabel(isFavorite ? L("즐겨찾기에서 제거") : L("즐겨찾기에 추가"))
@@ -200,7 +204,7 @@ struct CallCardView: View {
                 if close {
                     dismiss()
                 } else {
-                    withAnimation(.spring(duration: 0.3)) { dragOffset = .zero }
+                    withAnimation(reduceMotion ? nil : .spring(duration: 0.3)) { dragOffset = .zero }
                 }
             }
     }
@@ -219,7 +223,7 @@ struct CallCardView: View {
 
     private var actionBar: some View {
         HStack(spacing: 36) {
-            ActionButton(symbol: "message.fill", title: "메시지", tint: .white.opacity(0.18)) {
+            ActionButton(symbol: "message.fill", title: "메시지", tint: Color.primary.opacity(0.14), symbolColor: .primary) {
                 if contact.phones.count > 1 {
                     showMessagePicker = true
                 } else if let phone = contact.phones.first {
@@ -239,7 +243,7 @@ struct CallCardView: View {
                     }
                 }
             }
-            ActionButton(symbol: "square.and.pencil", title: "메모", tint: .white.opacity(0.18)) {
+            ActionButton(symbol: "square.and.pencil", title: "메모", tint: Color.primary.opacity(0.14), symbolColor: .primary) {
                 memoRequest += 1
             }
         }
@@ -274,6 +278,7 @@ private struct ActionButton: View {
     let title: LocalizedStringKey
     let tint: Color
     var size: CGFloat = 64
+    var symbolColor: Color = .white
     let action: () -> Void
 
     var body: some View {
@@ -281,7 +286,7 @@ private struct ActionButton: View {
             Button(action: action) {
                 Image(systemName: symbol)
                     .font(.system(size: size * 0.36, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(symbolColor)
                     .frame(width: size, height: size)
                     .background(tint, in: Circle())
             }

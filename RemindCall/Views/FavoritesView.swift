@@ -8,7 +8,7 @@ struct FavoritesView: View {
     @AppStorage("favFieldOrder") private var orderRaw = InfoField.favOrder
     @AppStorage("favFieldEnabled") private var enabledRaw = InfoField.favEnabled
     @State private var showSettings = false
-    @State private var showReorder = false
+    @State private var editMode = EditMode.inactive
     @AppStorage("favContactOrder") private var contactOrderRaw = ""
     @AppStorage("favSort") private var sort = FavoriteSort.manual
 
@@ -69,11 +69,10 @@ struct FavoritesView: View {
             }
             .listStyle(.plain)
             .navigationTitle("즐겨찾기")
+            .environment(\.editMode, $editMode)
             .toolbar {
-                if sort == .manual, favoriteContacts.count > 1 {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button("순서 편집") { showReorder = true }
-                    }
+                if !favoriteContacts.isEmpty {
+                    ToolbarItem(placement: .topBarLeading) { EditButton() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
@@ -89,11 +88,6 @@ struct FavoritesView: View {
                     Button { showSettings = true } label: {
                         Image(systemName: "slider.horizontal.3")
                     }
-                }
-            }
-            .sheet(isPresented: $showReorder) {
-                FavoriteOrderView(contacts: favoriteContacts) {
-                    contactOrderRaw = $0.map(\.primaryKey).joined(separator: "\n")
                 }
             }
             .sheet(isPresented: $showSettings) {
@@ -126,8 +120,17 @@ struct FavoritesView: View {
             let fields = InfoField.visible(orderRaw: orderRaw, enabledRaw: enabledRaw)
             ForEach(contacts) { contact in
                 cardButton(contact, fields: fields, memos: memos, tagsByKey: tagsByKey, last: last)
-                    .listRowInsets(EdgeInsets(top: 3, leading: 16, bottom: 3, trailing: 16))
+                    .listRowInsets(EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16))
                     .listRowSeparator(.hidden)
+            }
+            .onMove { from, to in
+                var moved = contacts
+                moved.move(fromOffsets: from, toOffset: to)
+                contactOrderRaw = moved.map(\.primaryKey).joined(separator: "\n")
+                sort = .manual // 직접 옮기면 직접 정한 순서로
+            }
+            .onDelete { offsets in
+                offsets.forEach { ContactActions.setFavorite(contacts[$0], false, context: context) }
             }
         }
     }
@@ -163,6 +166,7 @@ struct FavoritesView: View {
                             tagsByKey: [String: [String]], last: [String: Date]) -> some View {
         // 탭하면 바로 전화(번호가 없으면 상세 카드). 상세 카드는 길게 눌러 연다.
         Button {
+            guard !editMode.isEditing else { return }
             if let phone = contact.phones.first {
                 ContactActions.call(phone, contact: contact, context: context, openURL: openURL)
             } else {
@@ -178,6 +182,7 @@ struct FavoritesView: View {
         }
         .buttonStyle(.plain)
         .overlay(alignment: .topTrailing) {
+            if !editMode.isEditing {
             Button { onSelect(contact) } label: {
                 Image(systemName: "info.circle")
                     .font(.title3)
@@ -186,6 +191,7 @@ struct FavoritesView: View {
             }
             .buttonStyle(.borderless)
             .accessibilityLabel("상세 보기")
+            }
         }
         .contactMenu(contact, isFavorite: true, swipe: true, onOpen: { onSelect(contact) })
     }
@@ -206,33 +212,6 @@ struct FavoritesView: View {
     }
 }
 
-private struct FavoriteOrderView: View {
-    @State var contacts: [ContactInfo]
-    let onSave: ([ContactInfo]) -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            List {
-                ForEach(contacts) { Text($0.name) }
-                    .onMove { contacts.move(fromOffsets: $0, toOffset: $1) }
-            }
-            .environment(\.editMode, .constant(.active))
-            .navigationTitle("순서 편집")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("취소") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("완료") {
-                        onSave(contacts)
-                        dismiss()
-                    }
-                }
-            }
-        }
-    }
-}
-
 struct FavoriteCard: View {
     let contact: ContactInfo
     let fields: [InfoField]
@@ -240,21 +219,28 @@ struct FavoriteCard: View {
     let tags: [String]
     let lastDate: Date?
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var largeText: Bool { typeSize >= .xxLarge }
+
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             AvatarView(contact: contact, size: 52)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
-                    Text(contact.name).font(.body.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
+                    Text(contact.name).font(.listName).foregroundStyle(.primary).lineLimit(1)
+                        .layoutPriority(1)
+                    // 그룹(태그)은 이름 바로 오른쪽에
+                    if fields.contains(.tags), !largeText { fieldView(.tags) }
                     if fields.contains(.birthday) { fieldView(.birthday) }
                 }
-                ForEach(fields.filter { $0 != .birthday }) { field in
+                ForEach(fields.filter { $0 != .birthday && $0 != .tags }) { field in
                     fieldView(field)
                 }
+                if fields.contains(.tags), largeText { fieldView(.tags) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, 9)
+        .padding(.vertical, 12)
         .padding(.leading, 12)
         .padding(.trailing, 44) // ⓘ 버튼 자리
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -267,32 +253,32 @@ struct FavoriteCard: View {
         case .birthday:
             if let badge = contact.birthdayBadge {
                 Text(badge.text)
-                    .font(.caption.weight(.semibold))
+                    .font(.listMeta.weight(.semibold))
                     .foregroundStyle(badge.urgent ? .orange : .secondary)
             }
         case .company:
             if !contact.company.isEmpty {
-                Text(contact.company).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(contact.company).font(.listBody).foregroundStyle(.secondary).lineLimit(1)
             }
         case .number:
             if let number = contact.phones.first?.number {
-                Text(number).font(.caption).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
+                Text(number).font(.listBody).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
             }
         case .last:
             if let lastDate {
                 Text("연락 \(lastDate.formatted(.relative(presentation: .named).locale(LanguageManager.shared.locale)))")
-                    .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                    .font(.listMeta).foregroundStyle(.secondary).lineLimit(1)
             }
         case .memo:
             if let memo, !memo.isEmpty {
                 Text(memo.replacingOccurrences(of: "\n", with: " "))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.listBody).foregroundStyle(.secondary)
                     .lineLimit(2).multilineTextAlignment(.leading)
             }
         case .tags:
             if !tags.isEmpty {
                 Text(tags.prefix(2).joined(separator: " · ") + (tags.count > 2 ? " +\(tags.count - 2)" : ""))
-                    .font(.caption2)
+                    .font(.caption)
                     .padding(.horizontal, 8).padding(.vertical, 2)
                     .background(.secondary.opacity(0.18), in: Capsule())
                     .lineLimit(1)
