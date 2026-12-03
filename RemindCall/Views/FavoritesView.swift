@@ -23,7 +23,10 @@ struct FavoritesView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                favoriteGrid
+                VStack(spacing: 20) {
+                    favoriteGrid
+                    unmatchedList
+                }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
             }
@@ -52,7 +55,7 @@ struct FavoritesView: View {
     @ViewBuilder
     private var favoriteGrid: some View {
         let contacts = favoriteContacts
-        if contacts.isEmpty {
+        if contacts.isEmpty && unmatchedKeys.isEmpty {
             ContentUnavailableView("즐겨찾기가 없습니다", systemImage: "star",
                                    description: Text("연락처 카드의 별 버튼으로 추가하세요."))
                 .padding(.top, 40)
@@ -76,6 +79,33 @@ struct FavoritesView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 }
             }
+        }
+    }
+
+    /// 즐겨찾기로 저장했지만 지금 연락처에서 번호를 찾지 못한 항목
+    private var unmatchedKeys: [String] {
+        guard store.hasAccess, !store.isLoading, !store.contacts.isEmpty else { return [] }
+        return Set(profiles.filter { $0.isFavorite && store.byKey[$0.phoneKey] == nil }.map(\.phoneKey)).sorted()
+    }
+
+    @ViewBuilder
+    private var unmatchedList: some View {
+        if !unmatchedKeys.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("연락처에서 찾지 못한 즐겨찾기").font(.footnote).foregroundStyle(.secondary)
+                ForEach(unmatchedKeys, id: \.self) { key in
+                    HStack {
+                        Text(key).monospacedDigit()
+                        Spacer()
+                        Button("즐겨찾기에서 제거", role: .destructive) {
+                            profiles.filter { $0.phoneKey == key }.forEach { $0.isFavorite = false }
+                        }
+                        .font(.footnote)
+                        .frame(minHeight: 44)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 

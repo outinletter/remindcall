@@ -3216,6 +3216,28 @@
           }
         }
       }
+    },
+    "연락처에서 찾지 못한 즐겨찾기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favorites not found in Contacts"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "連絡先に見つからないお気に入り"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通讯录中找不到的个人收藏"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

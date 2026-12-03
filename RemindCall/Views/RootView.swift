@@ -10,6 +10,7 @@ struct RootView: View {
     @State private var refreshToken = UUID()
 
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.modelContext) private var context
     @Query private var profiles: [ContactProfile]
     @Query private var notes: [ContactNote]
     @Query private var labels: [NumberLabel]
@@ -55,7 +56,10 @@ struct RootView: View {
                 .tabItem { Label("설정", systemImage: "gearshape.fill") }
                 .tag(Tab.settings)
         }
-        .task { await store.requestAndLoad() }
+        .task {
+            if !Demo.isOn { Store.normalizeKeys(context) }
+            await store.requestAndLoad()
+        }
         .task(id: birthdayKey) { if !Demo.isOn { await rescheduleBirthdays() } }
         .task(id: labelKey) {
             guard !Demo.isOn else { return }

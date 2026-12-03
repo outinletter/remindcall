@@ -56,17 +56,38 @@ final class NumberLabel {
 }
 
 enum PhoneKey {
-    /// 숫자만 남기고, 국가번호 82는 0으로 바꾼다. (+82 10-1234-5678 → 01012345678)
+    /// 숫자만 남기고, 국가번호 82(0082 포함)는 0으로 바꾼다. (+82 (0)10-1234-5678 → 01012345678)
     static func make(_ raw: String) -> String {
         var digits = raw.filter(\.isNumber)
+        if digits.hasPrefix("0082") { digits.removeFirst(2) }
         if digits.hasPrefix("82"), digits.count > 9 {
-            digits = "0" + digits.dropFirst(2)
+            digits = "0" + digits.dropFirst(2).drop { $0 == "0" }
         }
+        // 이전 버전이 "+82 010…"을 0010…으로 저장한 키
+        if digits.hasPrefix("0010"), digits.count == 12 { digits.removeFirst() }
         return digits
     }
 }
 
 enum Store {
+    /// 예전 규칙으로 저장된 번호 키를 현재 규칙으로 맞춘다. 연락처 ID를 키로 쓴 항목은 건드리지 않는다.
+    @MainActor static func normalizeKeys(_ context: ModelContext) {
+        func fixed(_ key: String) -> String? {
+            guard !key.isEmpty, key.allSatisfy(\.isNumber) else { return nil }
+            let new = PhoneKey.make(key)
+            return new == key ? nil : new
+        }
+        for item in (try? context.fetch(FetchDescriptor<ContactProfile>())) ?? [] {
+            if let key = fixed(item.phoneKey) { item.phoneKey = key }
+        }
+        for item in (try? context.fetch(FetchDescriptor<ContactNote>())) ?? [] {
+            if let key = fixed(item.phoneKey) { item.phoneKey = key }
+        }
+        for item in (try? context.fetch(FetchDescriptor<CallLog>())) ?? [] {
+            if let key = fixed(item.phoneKey) { item.phoneKey = key }
+        }
+    }
+
     @MainActor static func makeContainer() -> ModelContainer {
         let schema = Schema([ContactNote.self, CallLog.self, ContactProfile.self, NumberLabel.self])
         if Demo.isOn { return Demo.makeContainer(schema: schema) }
