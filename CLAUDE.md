@@ -30,3 +30,8 @@
 - 업로드: `xcodebuild archive` 후 `-exportArchive`(method app-store-connect, destination upload).
 - 현재: 1.0.1 (2) 승인됨(배포 준비됨). 1.1 (3) 2026-11-27 심사 제출(4개 언어 메타데이터·스크린샷). 스토어 스크린샷은 `-demoMode YES -appLanguage <code>` 실행 인자로 시연 데이터를 띄워 캡처. 1.1 (3) 승인(배포 준비됨). 1.1.1 (4) 2026-11-28 심사 제출(카드 전화 버튼 즉시 발신, 아이콘색 배경 스크린샷). 다음: 심사 결과 대응, 1.2 (7) 2026-12-04 심사 제출.
 - 시뮬레이터는 쓰지 않는다. 실기기 설치는 "설치" 요청 때만 한다.
+
+## 빌드 넘버 / 배포 규칙
+
+- TestFlight 업로드 또는 App Store 심사 신청 시를 제외하고는 빌드 넘버(CFBundleVersion / CURRENT_PROJECT_VERSION)를 올리지 않는다.
+- 일반 작업 후에는 빌드 넘버를 그대로 둔 채 GitHub에 푸시하고 아이폰에 설치한다.
