@@ -174,6 +174,7 @@ struct RecentsView: View {
                         }
                         .foregroundStyle(.primary)
                         Text(preview.text).font(.listBody).foregroundStyle(.secondary).lineLimit(1)
+                        if let contact { infoLine(contact) }
                     }
                     Spacer()
                     Text(Self.timeText(group.latest.date))
@@ -208,6 +209,27 @@ struct RecentsView: View {
                 .buttonStyle(.borderless)
                 .accessibilityLabel("상세 보기")
             }
+        }
+    }
+
+    /// 번호 · 띠 · 생일
+    @ViewBuilder
+    private func infoLine(_ contact: ContactInfo) -> some View {
+        let badge = contact.birthdayBadge
+        let info = BirthInfo(contact.birthday)
+        let number = contact.phones.first?.number
+        if badge != nil || number != nil {
+            HStack(spacing: 6) {
+                if let number { Text(number).lineLimit(1) }
+                if let info {
+                    Text(verbatim: info.animal).accessibilityLabel(info.animalName)
+                }
+                if let badge {
+                    Text(badge.text).foregroundStyle(badge.urgent ? .orange : .secondary).fixedSize()
+                }
+            }
+            .font(.listMeta)
+            .foregroundStyle(.secondary)
         }
     }
 

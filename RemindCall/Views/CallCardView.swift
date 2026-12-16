@@ -65,6 +65,9 @@ struct CallCardView: View {
                         if let birthday = contact.birthday, birthday.nextBirthday() != nil {
                             BirthdayCard(birthday: birthday)
                         }
+                        if let info = BirthInfo(contact.birthday) {
+                            BirthInfoCard(info: info)
+                        }
                         MemoCard(notes: notes, draft: $memoDraft, focused: $memoFocused,
                                  onDelete: { context.delete($0) }, onSave: saveMemo)
                             .id("memo")

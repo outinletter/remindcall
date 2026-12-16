@@ -1,0 +1,97 @@
+import Foundation
+
+/// 양력 생년월일로 계산하는 요일·띠·사주(년·월·일 세 기둥). 태어난 시각이 없어 시주는 다루지 않는다.
+struct BirthInfo {
+    let date: Date
+    /// 60갑자 번호(0 = 甲子)
+    let year: Pillar
+    let month: Pillar
+    let day: Pillar
+
+    struct Pillar {
+        let stem: Int   // 천간 0...9
+        let branch: Int // 지지 0...11
+
+        private static let stems = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"]
+        private static let branches = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"]
+        private static let stemsKo = ["갑", "을", "병", "정", "무", "기", "경", "신", "임", "계"]
+        private static let branchesKo = ["자", "축", "인", "묘", "진", "사", "오", "미", "신", "유", "술", "해"]
+        private static let stemsEn = ["Jia", "Yi", "Bing", "Ding", "Wu", "Ji", "Geng", "Xin", "Ren", "Gui"]
+        private static let branchesEn = ["Zi", "Chou", "Yin", "Mao", "Chen", "Si", "Wu", "Wei", "Shen", "You", "Xu", "Hai"]
+
+        var hanja: String { Self.stems[stem] + Self.branches[branch] }
+
+        /// 한자를 읽는 법. 일본어·중국어는 한자만 보여 준다.
+        func reading(for locale: Locale) -> String? {
+            switch locale.language.languageCode?.identifier {
+            case "ko": Self.stemsKo[stem] + Self.branchesKo[branch]
+            case "en": Self.stemsEn[stem] + "-" + Self.branchesEn[branch]
+            default: nil
+            }
+        }
+
+        /// 오행 번호(0 木, 1 火, 2 土, 3 金, 4 水)
+        var stemElement: Int { stem / 2 }
+        var branchElement: Int { [4, 2, 0, 0, 2, 1, 1, 2, 3, 3, 2, 4][branch] }
+    }
+
+    static let elements = ["木", "火", "土", "金", "水"]
+    private static let animals = ["🐭", "🐮", "🐯", "🐰", "🐲", "🐍", "🐴", "🐑", "🐵", "🐔", "🐶", "🐷"]
+
+    /// 띠(입춘 기준 년지)
+    var animal: String { Self.animals[year.branch] }
+    var animalName: String {
+        [L("쥐띠"), L("소띠"), L("호랑이띠"), L("토끼띠"), L("용띠"), L("뱀띠"),
+         L("말띠"), L("양띠"), L("원숭이띠"), L("닭띠"), L("개띠"), L("돼지띠")][year.branch]
+    }
+
+    var pillars: [Pillar] { [year, month, day] }
+
+    /// 세 기둥 여섯 글자의 오행 개수
+    var elementCounts: [Int] {
+        var counts = [0, 0, 0, 0, 0]
+        for pillar in pillars {
+            counts[pillar.stemElement] += 1
+            counts[pillar.branchElement] += 1
+        }
+        return counts
+    }
+
+    /// 출생 연도가 없는 생일은 계산할 수 없다.
+    init?(_ components: DateComponents?) {
+        guard let y = components?.year, let m = components?.month, let d = components?.day, y > 1800 else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        // 절기 판정은 한국 시각 정오(03:00 UTC)를 기준으로 한다.
+        guard let date = calendar.date(from: DateComponents(year: y, month: m, day: d, hour: 3)) else { return nil }
+        self.date = date
+
+        let julian = date.timeIntervalSince1970 / 86400 + 2440587.5
+        let longitude = Self.sunLongitude(julian)
+        // 입춘(황경 315°)부터 寅월, 30°마다 다음 달
+        let monthIndex = Int((longitude - 315 + 360).truncatingRemainder(dividingBy: 360) / 30)
+        let sajuYear = m <= 2 && longitude < 315 ? y - 1 : y
+        let yearStem = (sajuYear - 4) % 10
+        year = Pillar(stem: yearStem, branch: (sajuYear - 4) % 12)
+        month = Pillar(stem: (yearStem * 2 + 2 + monthIndex) % 10, branch: (monthIndex + 2) % 12)
+        let dayIndex = (Int(julian.rounded()) + 49) % 60
+        day = Pillar(stem: dayIndex % 10, branch: dayIndex % 12)
+    }
+
+    /// 태양의 겉보기 황경(도). 절기 판정에 충분한 근사식.
+    private static func sunLongitude(_ julian: Double) -> Double {
+        let n = julian - 2451545.0
+        let mean = 280.460 + 0.9856474 * n
+        let anomaly = (357.528 + 0.9856003 * n) * .pi / 180
+        let value = mean + 1.915 * sin(anomaly) + 0.020 * sin(2 * anomaly)
+        let wrapped = value.truncatingRemainder(dividingBy: 360)
+        return wrapped < 0 ? wrapped + 360 : wrapped
+    }
+
+    /// "1990년 5월 3일 (목요일)"
+    func dateText(_ locale: Locale) -> String {
+        var style = Date.FormatStyle(locale: locale, calendar: Calendar(identifier: .gregorian), timeZone: .gmt)
+        style = style.year().month(.wide).day().weekday(.wide)
+        return date.formatted(style)
+    }
+}

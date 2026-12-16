@@ -83,6 +83,47 @@ struct BirthdayCard: View {
     }
 }
 
+/// 생년월일, 태어난 요일, 띠, 명리(사주 세 기둥·오행)
+struct BirthInfoCard: View {
+    let info: BirthInfo
+
+    var body: some View {
+        let locale = LanguageManager.shared.locale
+        InfoCard(title: "생년월일 · 명리", symbol: "sparkles") {
+            HStack(spacing: 12) {
+                Text(verbatim: info.animal).font(.largeTitle).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(info.dateText(locale)).font(.headline)
+                    Text(info.animalName).font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            HStack(alignment: .top) {
+                ForEach(Array(zip([L("년주"), L("월주"), L("일주")], info.pillars).enumerated()), id: \.offset) { _, item in
+                    VStack(spacing: 2) {
+                        Text(item.0).font(.caption).foregroundStyle(.secondary)
+                        Text(verbatim: item.1.hanja).font(.title2.weight(.semibold))
+                        if let reading = item.1.reading(for: locale) {
+                            Text(verbatim: reading).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            Text(L("일간 \(BirthInfo.elements[info.day.stemElement]) · 오행 \(elementSummary)"))
+                .font(.subheadline)
+            Text("양력·입춘 기준. 태어난 시각(시주)은 제외한 참고용 정보입니다.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var elementSummary: String {
+        zip(BirthInfo.elements, info.elementCounts).map { "\($0)\($1)" }.joined(separator: " ")
+    }
+}
+
 struct MemoCard: View {
     let notes: [ContactNote]
     @Binding var draft: String
