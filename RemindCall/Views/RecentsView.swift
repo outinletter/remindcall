@@ -167,19 +167,21 @@ struct RecentsView: View {
                     Image(systemName: group.latest.isCall ? "phone.arrow.up.right" : "note.text")
                         .foregroundStyle(group.latest.isCall ? .green : .yellow)
                         .frame(width: 28)
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack(spacing: 4) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        // 시각은 이름 줄에 두어 아랫줄들이 행 너비를 다 쓰게 한다.
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
                             Text(contact?.name ?? group.latest.key).font(.listName).lineLimit(1)
-                            if count > 1 { Text(verbatim: "(\(count))").font(.listName.weight(.regular)).foregroundStyle(.secondary) }
+                            if count > 1 { Text(verbatim: "(\(count))").font(.listName.weight(.regular)).foregroundStyle(.secondary).fixedSize() }
+                            Spacer(minLength: 8)
+                            Text(Self.timeText(group.latest.date))
+                                .font(.listMeta)
+                                .foregroundStyle(.secondary)
+                                .fixedSize()
                         }
                         .foregroundStyle(.primary)
                         Text(preview.text).font(.listBody).foregroundStyle(.secondary).lineLimit(1)
                         if let contact { infoLine(contact) }
                     }
-                    Spacer()
-                    Text(Self.timeText(group.latest.date))
-                        .font(.listMeta)
-                        .foregroundStyle(.secondary)
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
@@ -212,24 +214,32 @@ struct RecentsView: View {
         }
     }
 
-    /// 번호 · 띠 · 생일
+    /// 번호 · 띠·생일
     @ViewBuilder
     private func infoLine(_ contact: ContactInfo) -> some View {
         let badge = contact.birthdayBadge
-        let info = BirthInfo(contact.birthday)
         let number = contact.phones.first?.number
         if badge != nil || number != nil {
-            HStack(spacing: 6) {
-                if let number { Text(number).lineLimit(1) }
-                if let info {
-                    Text(verbatim: info.animal).accessibilityLabel(info.animalName)
+            // 한 줄에 다 안 들어가면(큰 글자 크기) 번호 아래로 내린다. 번호는 자르지 않는다.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    if let number { Text(number).monospacedDigit().fixedSize() }
+                    birthLine(badge)
                 }
-                if let badge {
-                    Text(badge.text).foregroundStyle(badge.urgent ? .orange : .secondary).fixedSize()
+                VStack(alignment: .leading, spacing: 2) {
+                    if let number { Text(number).monospacedDigit() }
+                    birthLine(badge)
                 }
             }
             .font(.listMeta)
             .foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private func birthLine(_ badge: (text: String, urgent: Bool)?) -> some View {
+        if let badge {
+            Text(badge.text).foregroundStyle(badge.urgent ? .orange : .secondary).fixedSize()
         }
     }
 
