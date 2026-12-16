@@ -124,6 +124,27 @@ struct BirthInfoCard: View {
     }
 }
 
+/// 띠·명리를 끈 경우: 별자리, 출생 연도가 있으면 생년월일과 요일
+struct StarSignCard: View {
+    let sign: StarSign
+    let info: BirthInfo?
+
+    var body: some View {
+        InfoCard(title: "별자리", symbol: "sparkles") {
+            HStack(spacing: 12) {
+                Text(verbatim: sign.symbol).font(.largeTitle).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(sign.name).font(.headline)
+                    if let info {
+                        Text(info.dateText(LanguageManager.shared.locale)).font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
 struct MemoCard: View {
     let notes: [ContactNote]
     @Binding var draft: String

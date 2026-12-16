@@ -65,8 +65,10 @@ struct CallCardView: View {
                         if let birthday = contact.birthday, birthday.nextBirthday() != nil {
                             BirthdayCard(birthday: birthday)
                         }
-                        if let info = BirthInfo(contact.birthday) {
-                            BirthInfoCard(info: info)
+                        if SajuSetting.shared.isOn {
+                            if let info = BirthInfo(contact.birthday) { BirthInfoCard(info: info) }
+                        } else if let birthday = contact.birthday, let sign = StarSign(birthday) {
+                            StarSignCard(sign: sign, info: BirthInfo(birthday))
                         }
                         MemoCard(notes: notes, draft: $memoDraft, focused: $memoFocused,
                                  onDelete: { context.delete($0) }, onSave: saveMemo)

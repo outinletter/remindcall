@@ -31,8 +31,9 @@ struct ContactInfo: Identifiable, Hashable {
     /// 생일 표시 규칙(모든 화면 공통): 오늘 / 30일 이내 D-day / 그 밖에는 날짜
     var birthdayBadge: (text: String, urgent: Bool)? {
         guard let next = birthday?.nextBirthday() else { return nil }
-        // 출생 연도가 있으면 띠 아이콘을 앞에 붙인다.
-        let animal = BirthInfo(birthday).map { $0.animal + " " } ?? ""
+        // 띠(출생 연도 필요) 또는 별자리 아이콘을 앞에 붙인다.
+        let icon = SajuSetting.shared.isOn ? BirthInfo(birthday)?.animal : StarSign(birthday)?.symbol
+        let animal = icon.map { $0 + " " } ?? ""
         if next.days == 0 { return (animal + "🎂 " + L("오늘"), true) }
         if next.days <= 30 { return (animal + "🎂 D-\(next.days)", next.days <= 7) }
         return (animal + "🎂 " + next.date.formatted(.dateTime.month().day().locale(LanguageManager.shared.locale)), false)

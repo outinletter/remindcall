@@ -1,5 +1,40 @@
 import Foundation
 
+/// 띠·명리 표시 여부. 고른 적이 없으면 영어 화면에서는 끈다.
+@Observable
+final class SajuSetting {
+    static let shared = SajuSetting()
+    private static let key = "showSaju"
+    private var chosen = UserDefaults.standard.object(forKey: SajuSetting.key) as? Bool
+
+    var isOn: Bool {
+        get { chosen ?? (LanguageManager.shared.locale.language.languageCode?.identifier != "en") }
+        set {
+            chosen = newValue
+            UserDefaults.standard.set(newValue, forKey: Self.key)
+        }
+    }
+}
+
+/// 서양 별자리. 월·일만으로 정해진다.
+struct StarSign {
+    let index: Int // 0 = 양자리
+
+    init?(_ components: DateComponents?) {
+        guard let month = components?.month, let day = components?.day, (1...12).contains(month) else { return nil }
+        // 1월부터, 그 달에 별자리가 바뀌는 날
+        let starts = [20, 19, 21, 20, 21, 22, 23, 23, 23, 23, 23, 22]
+        // 1월 20일 이후는 물병자리(10)
+        index = (month + (day >= starts[month - 1] ? 9 : 8)) % 12
+    }
+
+    var symbol: String { ["♈️", "♉️", "♊️", "♋️", "♌️", "♍️", "♎️", "♏️", "♐️", "♑️", "♒️", "♓️"][index] }
+    var name: String {
+        [L("양자리"), L("황소자리"), L("쌍둥이자리"), L("게자리"), L("사자자리"), L("처녀자리"),
+         L("천칭자리"), L("전갈자리"), L("사수자리"), L("염소자리"), L("물병자리"), L("물고기자리")][index]
+    }
+}
+
 /// 양력 생년월일로 계산하는 요일·띠·사주(년·월·일 세 기둥). 태어난 시각이 없어 시주는 다루지 않는다.
 struct BirthInfo {
     let date: Date

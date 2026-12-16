@@ -28,6 +28,7 @@ struct SettingsView: View {
             Form {
                 postCallSection
                 birthdaySection
+                sajuSection
                 labelSection
                 dataSection
                 infoSection
@@ -104,6 +105,17 @@ struct SettingsView: View {
             Text("생일")
         } footer: {
             Text("알림은 정한 시각에 옵니다. 가까운 생일 순으로 최대 50개를 예약하며, 앱을 열 때마다 갱신됩니다. 오랫동안 앱을 열지 않으면 일부 알림이 빠질 수 있어요.")
+        }
+    }
+
+    // MARK: 띠·명리
+
+    private var sajuSection: some View {
+        Section {
+            Toggle("띠·명리 정보 표시", isOn: Binding(get: { SajuSetting.shared.isOn },
+                                              set: { SajuSetting.shared.isOn = $0 }))
+        } footer: {
+            Text("끄면 띠와 사주 대신 서양 별자리를 보여 줍니다.")
         }
     }
 
