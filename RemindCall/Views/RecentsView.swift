@@ -280,7 +280,7 @@ struct RecentsView: View {
         if let contact, let phone = contact.phones.first(where: { $0.key == event.key }) ?? contact.phones.first {
             ContactActions.call(phone, contact: contact, context: context, openURL: openURL)
         } else if !event.key.isEmpty, event.key.allSatisfy(\.isNumber), let url = URL(string: "tel://\(event.key)") {
-            context.insert(CallLog(phoneKey: event.key))
+            PendingCall.shared.begin(key: event.key, name: event.key)
             openURL(url)
         }
     }

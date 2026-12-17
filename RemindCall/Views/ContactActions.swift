@@ -6,12 +6,7 @@ import SwiftUI
 enum ContactActions {
     static func call(_ phone: PhoneEntry, contact: ContactInfo, context: ModelContext, openURL: OpenURLAction) {
         let key = phone.key.isEmpty ? contact.primaryKey : phone.key
-        context.insert(CallLog(phoneKey: key))
-        let defaults = UserDefaults.standard
-        if defaults.bool(forKey: "postCallEnabled") {
-            let minutes = defaults.object(forKey: "postCallMinutes") as? Int ?? 10
-            NotificationManager.shared.schedulePostCall(name: contact.name, phoneKey: key, afterMinutes: minutes)
-        }
+        PendingCall.shared.begin(key: key, name: contact.name)
         let dial = phone.number.filter { $0.isNumber || $0 == "+" }
         if let url = URL(string: "tel://\(dial)") { openURL(url) }
     }

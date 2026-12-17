@@ -283,11 +283,7 @@ struct KeypadView: View {
             return
         }
         let key = PhoneKey.make(number)
-        context.insert(CallLog(phoneKey: key))
-        if postCallEnabled {
-            NotificationManager.shared.schedulePostCall(name: matches.first?.name ?? number, phoneKey: key,
-                                                        afterMinutes: postCallMinutes)
-        }
+        PendingCall.shared.begin(key: key, name: matches.first?.name ?? number)
         let encoded = number.replacingOccurrences(of: "#", with: "%23")
         if let url = URL(string: "tel://\(encoded)") { openURL(url) }
     }

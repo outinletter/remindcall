@@ -76,6 +76,7 @@ struct RootView: View {
             LabelDirectory.sync(labels: labels.map { ($0.number, $0.label) }, enabled: labelEnabled)
         }
         .onChange(of: scenePhase) { _, phase in
+            PendingCall.shared.scenePhaseChanged(phase)
             // 홈 화면으로 나갈 때 빠른 메뉴를 즐겨찾기 순서대로 갱신한다.
             if phase == .background, !Demo.isOn { updateQuickActions() }
             if phase == .active {

@@ -264,10 +264,7 @@ struct CallCardView: View {
 
     private func call(_ phone: PhoneEntry) {
         let key = phone.key.isEmpty ? contact.primaryKey : phone.key
-        context.insert(CallLog(phoneKey: key))
-        if postCallEnabled {
-            NotificationManager.shared.schedulePostCall(name: contact.name, phoneKey: key, afterMinutes: postCallMinutes)
-        }
+        PendingCall.shared.begin(key: key, name: contact.name)
         let dial = phone.number.filter { $0.isNumber || $0 == "+" }
         if let url = URL(string: "tel://\(dial)") { openURL(url) }
     }

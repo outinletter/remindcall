@@ -21,7 +21,7 @@ enum QuickActions {
         Task {
             // 앱이 활성화된 뒤에 전화 화면을 띄운다.
             try? await Task.sleep(for: .milliseconds(600))
-            Store.shared?.mainContext.insert(CallLog(phoneKey: PhoneKey.make(number)))
+            PendingCall.shared.begin(key: PhoneKey.make(number), name: number)
             await UIApplication.shared.open(url)
         }
     }

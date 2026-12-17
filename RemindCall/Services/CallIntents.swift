@@ -53,9 +53,7 @@ struct CallContactIntent: AppIntent {
     @MainActor func perform() async throws -> some IntentResult {
         let dial = contact.number.filter { $0.isNumber || $0 == "+" }
         if let url = URL(string: "tel://\(dial)") {
-            if let context = Store.shared?.mainContext {
-                context.insert(CallLog(phoneKey: PhoneKey.make(contact.number)))
-            }
+            PendingCall.shared.begin(key: PhoneKey.make(contact.number), name: contact.name)
             await UIApplication.shared.open(url)
         }
         return .result()
