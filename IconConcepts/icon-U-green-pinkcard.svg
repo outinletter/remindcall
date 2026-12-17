@@ -11,7 +11,7 @@
  <rect width="1024" height="1024" fill="url(#bg)"/>
  <rect width="1024" height="1024" fill="url(#glow)"/>
  <g filter="url(#sh)">
-  <path transform="translate(92 184) scale(32)" fill="url(#hs)" stroke="url(#hs)" stroke-width="0.5" stroke-linejoin="round" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.020-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.020l-2.2 2.2z"/>
+  <path transform="translate(92 184) scale(32)" fill="url(#hs)" stroke="url(#hs)" stroke-width="1.4" stroke-linejoin="round" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.020-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.020l-2.2 2.2z"/>
  </g>
  <rect x="490" y="150" width="400" height="290" rx="56" fill="#FCE7F3" opacity="0.9" transform="rotate(4 690 295)"/>
  <g transform="rotate(-8 680 330)" filter="url(#sh)">
