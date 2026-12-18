@@ -224,16 +224,16 @@ struct FavoriteCard: View {
     private var largeText: Bool { typeSize >= .xxLarge }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            AvatarView(contact: contact, size: 52)
-            VStack(alignment: .leading, spacing: 6) {
+        HStack(alignment: .top, spacing: 10) {
+            AvatarView(contact: contact, size: 44)
+            VStack(alignment: .leading, spacing: 4) {
                 // 이름·태그·생일이 한 줄에 다 안 들어가면 태그를 아랫줄로 내린다.
                 if largeText {
                     nameRow(withTags: false)
                 } else {
                     ViewThatFits(in: .horizontal) {
                         nameRow(withTags: true)
-                        VStack(alignment: .leading, spacing: 6) {
+                        VStack(alignment: .leading, spacing: 4) {
                             nameRow(withTags: false)
                             if fields.contains(.tags) { fieldView(.tags) }
                         }
@@ -246,10 +246,10 @@ struct FavoriteCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.vertical, 12)
-        .padding(.leading, 12)
+        .padding(.vertical, 8)
+        .padding(.leading, 10)
         .padding(.trailing, 44) // ⓘ 버튼 자리
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .contentShape(Rectangle())
     }
 
