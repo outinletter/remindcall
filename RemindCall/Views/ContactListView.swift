@@ -101,7 +101,7 @@ struct ContactListView: View {
                 }
             }
             .navigationTitle("연락처")
-            .searchable(text: $query, prompt: "이름, 번호 뒷자리, 초성")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "이름, 번호 뒷자리, 초성")
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { showSettings = true } label: {
