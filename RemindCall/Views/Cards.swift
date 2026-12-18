@@ -62,7 +62,8 @@ struct PhoneCard: View {
 struct BirthdayCard: View {
     let next: (date: Date, days: Int, turning: Int?)?
     var lunar: LunarBirthday?
-    let onEditLunar: () -> Void
+    var usesLunar = false
+    let onToggleLunar: () -> Void
 
     var body: some View {
         InfoCard(title: "생일", symbol: "gift") {
@@ -72,7 +73,8 @@ struct BirthdayCard: View {
                         Text(next.date.formatted(.dateTime.month().day().locale(LanguageManager.shared.locale)))
                             .font(.title2.weight(.semibold))
                         if let lunar {
-                            Text(lunar.text).font(.caption).foregroundStyle(.secondary)
+                            Text(lunar.text + (usesLunar ? " · " + L("음력 기준") : ""))
+                                .font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     if let turning = next.turning {
@@ -86,14 +88,13 @@ struct BirthdayCard: View {
                         .foregroundStyle(next.days <= 7 ? .orange : .secondary)
                 }
             }
-            Button(action: onEditLunar) {
-                Label(lunar == nil ? "음력 생일 설정" : "음력 생일 변경", systemImage: "moon.stars")
-                    .font(.subheadline)
-                    .frame(minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
+            if lunar != nil {
+                Toggle(isOn: Binding(get: { usesLunar }, set: { _ in onToggleLunar() })) {
+                    Label("음력 생일로 보기", systemImage: "moon.stars").font(.subheadline)
+                }
+                .frame(minHeight: 44)
+                .accessibilityHint(L("양력 생일을 음력으로 환산한 날짜를 생일로 씁니다. 윤달은 자동으로 처리됩니다."))
             }
-            .buttonStyle(.borderless)
-            .accessibilityHint(L("이 사람의 음력 생일을 지정합니다"))
         }
     }
 }
@@ -319,46 +320,3 @@ struct TagEditorView: View {
     }
 }
 
-struct LunarBirthdayEditor: View {
-    let current: LunarBirthday?
-    let onSave: (LunarBirthday?) -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var enabled = false
-    @State private var month = 1
-    @State private var day = 1
-    @State private var leap = false
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Toggle("음력 생일 사용", isOn: $enabled)
-                } footer: {
-                    Text("켜면 양력 생일 대신 음력 생일을 기준으로 D-day와 알림이 계산됩니다. 이 앱에만 저장되며 연락처는 바뀌지 않습니다.")
-                }
-                if enabled {
-                    Section {
-                        Picker("월", selection: $month) { ForEach(1...12, id: \.self) { Text("\($0)").tag($0) } }
-                        Picker("일", selection: $day) { ForEach(1...30, id: \.self) { Text("\($0)").tag($0) } }
-                        Toggle("윤달", isOn: $leap)
-                    }
-                }
-            }
-            .navigationTitle("음력 생일")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("취소") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("저장") {
-                        onSave(enabled ? LunarBirthday(month: month, day: day, leap: leap) : nil)
-                        dismiss()
-                    }
-                }
-            }
-            .onAppear {
-                if let current { enabled = true; month = current.month; day = current.day; leap = current.leap }
-            }
-        }
-        .presentationDetents([.medium])
-    }
-}

@@ -25,7 +25,7 @@ struct RootView: View {
     /// 이 값이 바뀌면 생일 알림을 다시 예약한다.
     private var birthdayKey: String {
         "\(store.contacts.count)|\(bdayEnabled)|\(bdayHour)|\(bdayAlert)|\(bdaySecondAlert)|\(bdayFavoritesOnly)|"
-            + "\(profiles.filter(\.isFavorite).count)|\(LunarBirthdays.shared.byKey.count)|\(notes.count)|\(refreshToken)|\(LanguageManager.shared.code)"
+            + "\(profiles.filter(\.isFavorite).count)|\(LunarBirthdays.shared.enabledKeys.count)|\(notes.count)|\(refreshToken)|\(LanguageManager.shared.code)"
     }
 
     /// 이 값이 바뀌면 이름표 목록을 확장에 다시 전달한다.
@@ -70,7 +70,7 @@ struct RootView: View {
             await store.requestAndLoad()
             if !Demo.isOn { RemindCallShortcuts.updateAppShortcutParameters() }
         }
-        .task(id: profiles.map { "\($0.phoneKey)\($0.lunarMonth)-\($0.lunarDay)\($0.lunarLeap)" }.joined()) {
+        .task(id: profiles.filter(\.useLunarBirthday).map(\.phoneKey).sorted().joined(separator: ",")) {
             LunarBirthdays.shared.update(profiles)
         }
         .task(id: birthdayKey) { if !Demo.isOn { await rescheduleBirthdays() } }

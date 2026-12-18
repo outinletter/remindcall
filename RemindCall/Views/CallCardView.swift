@@ -23,7 +23,6 @@ struct CallCardView: View {
     @FocusState private var memoFocused: Bool
     @State private var memoRequest = 0
     @State private var showTagEditor = false
-    @State private var showLunarEditor = false
     @State private var showNumberPicker = false
     @State private var showMessagePicker = false
 
@@ -42,6 +41,17 @@ struct CallCardView: View {
         _calls = Query(filter: #Predicate<CallLog> { keys.contains($0.phoneKey) },
                        sort: \.calledAt, order: .reverse)
         _profiles = Query(filter: #Predicate<ContactProfile> { keys.contains($0.phoneKey) })
+    }
+
+    private func toggleLunar() {
+        let profile = profiles.first ?? {
+            let new = ContactProfile(phoneKey: contact.primaryKey)
+            context.insert(new)
+            return new
+        }()
+        profile.useLunarBirthday.toggle()
+        try? context.save()
+        LunarBirthdays.shared.update((try? context.fetch(FetchDescriptor<ContactProfile>())) ?? [])
     }
 
     private var tags: [String] { profiles.first?.tags ?? [] }
@@ -63,7 +73,7 @@ struct CallCardView: View {
                 ScrollView {
                     VStack(spacing: 14) {
                         PhoneCard(phones: contact.phones, onCall: call)
-                        BirthdayCard(next: contact.nextBirthday, lunar: contact.lunarBirthday) { showLunarEditor = true }
+                        BirthdayCard(next: contact.nextBirthday, lunar: contact.lunarEquivalent, usesLunar: contact.usesLunar, onToggleLunar: toggleLunar)
                         if SajuSetting.shared.isOn {
                             if let info = BirthInfo(contact.birthday) { BirthInfoCard(info: info) }
                         } else if let birthday = contact.birthday, let sign = StarSign(birthday) {
@@ -113,20 +123,6 @@ struct CallCardView: View {
                     profile.tags = newTags
                     context.insert(profile)
                 }
-            }
-        }
-        .sheet(isPresented: $showLunarEditor) {
-            LunarBirthdayEditor(current: contact.lunarBirthday) { value in
-                let profile = profiles.first ?? {
-                    let new = ContactProfile(phoneKey: contact.primaryKey)
-                    context.insert(new)
-                    return new
-                }()
-                profile.lunarMonth = value?.month ?? 0
-                profile.lunarDay = value?.day ?? 0
-                profile.lunarLeap = value?.leap ?? false
-                try? context.save()
-                LunarBirthdays.shared.update((try? context.fetch(FetchDescriptor<ContactProfile>())) ?? [])
             }
         }
         .confirmationDialog("전화할 번호", isPresented: $showNumberPicker, titleVisibility: .visible) {

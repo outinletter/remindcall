@@ -7,6 +7,20 @@ struct LunarBirthday: Equatable {
     var day: Int
     var leap: Bool
 
+    /// 양력 생년월일(연도 필요)을 음력 월·일·윤달로 환산한다.
+    init?(solar: DateComponents?) {
+        guard let solar, let year = solar.year, year > 1900, let month = solar.month, let day = solar.day,
+              let date = Calendar(identifier: .gregorian).date(from: DateComponents(year: year, month: month, day: day, hour: 12))
+        else { return nil }
+        let parts = Calendar(identifier: .chinese).dateComponents([.month, .day], from: date)
+        guard let m = parts.month, let d = parts.day else { return nil }
+        self.init(month: m, day: d, leap: parts.isLeapMonth ?? false)
+    }
+
+    init(month: Int, day: Int, leap: Bool) {
+        self.month = month; self.day = day; self.leap = leap
+    }
+
     /// 오늘 이후 가장 가까운 양력 날짜
     func next(from now: Date = .now) -> (date: Date, days: Int, turning: Int?)? {
         var cal = Calendar(identifier: .chinese)
@@ -43,26 +57,27 @@ struct LunarBirthday: Equatable {
 @Observable
 final class LunarBirthdays {
     static let shared = LunarBirthdays()
-    private(set) var byKey: [String: LunarBirthday] = [:]
+    private(set) var enabledKeys: Set<String> = []
 
     func update(_ profiles: [ContactProfile]) {
-        var map: [String: LunarBirthday] = [:]
-        for p in profiles where p.lunarMonth > 0 && p.lunarDay > 0 {
-            map[p.phoneKey] = LunarBirthday(month: p.lunarMonth, day: p.lunarDay, leap: p.lunarLeap)
-        }
-        if map != byKey { byKey = map }
+        let keys = Set(profiles.filter(\.useLunarBirthday).map(\.phoneKey))
+        if keys != enabledKeys { enabledKeys = keys }
     }
 }
 
 extension ContactInfo {
-    var lunarBirthday: LunarBirthday? {
-        for key in allKeys { if let value = LunarBirthdays.shared.byKey[key] { return value } }
-        return nil
-    }
+    /// 양력 생일을 환산한 음력 날짜(출생 연도가 있을 때)
+    var lunarEquivalent: LunarBirthday? { LunarBirthday(solar: birthday) }
+    var usesLunar: Bool { allKeys.contains { LunarBirthdays.shared.enabledKeys.contains($0) } }
 
-    /// 음력 생일이 지정돼 있으면 그것을, 아니면 연락처의 양력 생일을 기준으로 다음 생일을 돌려준다.
+    /// 음력 기준을 켠 사람은 환산한 음력 생일(윤달은 해당 해에 없으면 평달)로, 아니면 양력 생일로 다음 생일을 계산한다.
     var nextBirthday: (date: Date, days: Int, turning: Int?)? {
-        if let lunar = lunarBirthday, let next = lunar.next() { return next }
+        if usesLunar, let lunar = lunarEquivalent, var next = lunar.next() {
+            if let year = birthday?.year, year > 1900 {
+                next.turning = Calendar.current.component(.year, from: next.date) - year
+            }
+            return next
+        }
         return birthday?.nextBirthday()
     }
 }
