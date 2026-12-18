@@ -43,17 +43,6 @@ struct CallCardView: View {
         _profiles = Query(filter: #Predicate<ContactProfile> { keys.contains($0.phoneKey) })
     }
 
-    private func toggleLunar() {
-        let profile = profiles.first ?? {
-            let new = ContactProfile(phoneKey: contact.primaryKey)
-            context.insert(new)
-            return new
-        }()
-        profile.useLunarBirthday.toggle()
-        try? context.save()
-        LunarBirthdays.shared.update((try? context.fetch(FetchDescriptor<ContactProfile>())) ?? [])
-    }
-
     private var tags: [String] { profiles.first?.tags ?? [] }
 
     private var lastContact: Date? {
@@ -74,9 +63,9 @@ struct CallCardView: View {
                     VStack(spacing: 14) {
                         PhoneCard(phones: contact.phones, onCall: call)
                         if SajuSetting.shared.isOn {
-                            if let info = BirthInfo(contact.birthday) { BirthInfoCard(info: info, lunar: contact.lunarEquivalent, usesLunar: contact.usesLunar, onToggleLunar: toggleLunar) }
+                            if let info = BirthInfo(contact.birthday) { BirthInfoCard(info: info, lunar: contact.lunarEquivalent) }
                         } else if let birthday = contact.birthday, let sign = StarSign(birthday) {
-                            StarSignCard(sign: sign, info: BirthInfo(birthday), lunar: contact.lunarEquivalent, usesLunar: contact.usesLunar, onToggleLunar: toggleLunar)
+                            StarSignCard(sign: sign, info: BirthInfo(birthday), lunar: contact.lunarEquivalent)
                         }
                         MemoCard(notes: notes, draft: $memoDraft, focused: $memoFocused,
                                  onDelete: { context.delete($0) }, onSave: saveMemo)

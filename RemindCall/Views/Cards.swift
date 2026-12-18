@@ -59,32 +59,10 @@ struct PhoneCard: View {
     }
 }
 
-/// 음력 생일 표시와 "양력 | 음력" 기준 선택(명리·별자리 카드 안에서 공통으로 쓴다)
-struct LunarBirthdayRow: View {
-    let lunar: LunarBirthday
-    let usesLunar: Bool
-    let onToggle: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label(lunar.text, systemImage: "moon.stars").font(.subheadline)
-            Picker("생일 기준", selection: Binding(get: { usesLunar }, set: { if $0 != usesLunar { onToggle() } })) {
-                Text("양력").tag(false)
-                Text("음력").tag(true)
-            }
-            .pickerStyle(.segmented)
-            .frame(minHeight: 44)
-            .accessibilityHint(L("양력 생일을 음력으로 환산한 날짜를 생일로 씁니다. 윤달은 자동으로 처리됩니다."))
-        }
-    }
-}
-
 /// 생년월일, 태어난 요일, 띠, 명리(사주 세 기둥·오행)
 struct BirthInfoCard: View {
     let info: BirthInfo
     var lunar: LunarBirthday?
-    var usesLunar = false
-    var onToggleLunar: () -> Void = {}
 
     private static let elementColors: [Color] = [.green, .orange, .brown, .gray, .blue]
 
@@ -98,7 +76,7 @@ struct BirthInfoCard: View {
                     .background(Color.green.opacity(0.18), in: Circle())
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(info.dateText(locale)).font(.headline)
+                    Text(info.dateText(locale) + (lunar.map { " (\($0.text))" } ?? "")).font(.headline)
                     Text(info.animalName + " · " + L("일간 \(BirthInfo.elements[info.day.stemElement])"))
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
@@ -138,7 +116,6 @@ struct BirthInfoCard: View {
                     .accessibilityLabel(L("오행") + " " + BirthInfo.elements[i] + " \(info.elementCounts[i])")
                 }
             }
-            if let lunar { LunarBirthdayRow(lunar: lunar, usesLunar: usesLunar, onToggle: onToggleLunar) }
             Text("양력·입춘 기준. 태어난 시각(시주)은 제외한 참고용 정보입니다.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -151,8 +128,6 @@ struct StarSignCard: View {
     let sign: StarSign
     let info: BirthInfo?
     var lunar: LunarBirthday?
-    var usesLunar = false
-    var onToggleLunar: () -> Void = {}
 
     var body: some View {
         InfoCard(title: "별자리", symbol: "sparkles") {
@@ -164,7 +139,7 @@ struct StarSignCard: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     if let info {
-                        Text(info.dateText(LanguageManager.shared.locale)).font(.headline)
+                        Text(info.dateText(LanguageManager.shared.locale) + (lunar.map { " (\($0.text))" } ?? "")).font(.headline)
                         Text(sign.name).font(.subheadline).foregroundStyle(.secondary)
                     } else {
                         Text(sign.name).font(.headline)
@@ -172,7 +147,6 @@ struct StarSignCard: View {
                 }
             }
             .accessibilityElement(children: .combine)
-            if let lunar { LunarBirthdayRow(lunar: lunar, usesLunar: usesLunar, onToggle: onToggleLunar) }
         }
     }
 }
