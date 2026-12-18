@@ -12,8 +12,11 @@ final class PendingCall {
     private var pending: (key: String, name: String, date: Date)?
     private var promptShown = false
     private static let timeout: TimeInterval = 60
+    private static let grace: TimeInterval = 4
+    private var discardTask: Task<Void, Never>?
 
     func begin(key: String, name: String) {
+        discardTask?.cancel()
         pending = (key, name, .now)
         promptShown = false
     }
@@ -24,8 +27,20 @@ final class PendingCall {
         case .inactive:
             promptShown = true
         case .active:
-            if promptShown || Date.now.timeIntervalSince(pending.date) > Self.timeout { self.pending = nil }
+            if Date.now.timeIntervalSince(pending.date) > Self.timeout { self.pending = nil; return }
+            // 확인창이 닫힐 때 잠깐 active가 되었다가 곧바로 백그라운드로 가는 경우가 있어, 바로 버리지 않고 잠시 기다린다.
+            // 취소했다면 계속 active이므로 유예가 지나면 버린다.
+            if promptShown {
+                discardTask?.cancel()
+                let date = pending.date
+                discardTask = Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(Self.grace))
+                    guard !Task.isCancelled, let self, self.pending?.date == date else { return }
+                    self.pending = nil
+                }
+            }
         case .background:
+            discardTask?.cancel()
             let fresh = Date.now.timeIntervalSince(pending.date) <= Self.timeout
             self.pending = nil
             if fresh { record(pending.key, name: pending.name) }
