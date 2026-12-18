@@ -309,7 +309,7 @@ struct ContactRow: View {
                         if let icon = contact.birthdayIcon { ZodiacCircle(icon: icon) }
                         Text(badge.text)
                             .font(.listMeta.weight(.semibold))
-                            .foregroundStyle(badge.urgent ? .orange : .secondary)
+                            .foregroundStyle(badge.urgent ? Color.urgent : Color.secondary)
                     }
                     .fixedSize()
                     .accessibilityElement(children: .ignore)
@@ -322,7 +322,7 @@ struct ContactRow: View {
                     if let icon = contact.birthdayIcon { ZodiacCircle(icon: icon) }
                     Text(badge.text)
                         .font(.listMeta.weight(.semibold))
-                        .foregroundStyle(badge.urgent ? .orange : .secondary)
+                        .foregroundStyle(badge.urgent ? Color.urgent : Color.secondary)
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(contact.birthdayAccessibilityLabel ?? "")

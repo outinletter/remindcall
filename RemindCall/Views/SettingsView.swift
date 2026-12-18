@@ -132,11 +132,13 @@ struct SettingsView: View {
                 }
                 switch directoryStatus {
                 case .enabled:
-                    Label("전화 앱에서 켜져 있습니다", systemImage: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
+                    Label { Text("전화 앱에서 켜져 있습니다") } icon: {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    }
                 case .disabled:
-                    Label("전화 앱에서 아직 꺼져 있습니다", systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
+                    Label { Text("전화 앱에서 아직 꺼져 있습니다") } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    }
                     Button("전화 설정 열기") { LabelDirectory.openSettings() }
                 default:
                     Label("상태 확인 중", systemImage: "ellipsis.circle").foregroundStyle(.secondary)
@@ -198,8 +200,8 @@ struct SettingsView: View {
             Link(destination: URL(string: "https://outinletter.github.io/privacy-policy/remindcall.html")!) {
                 Label("개인정보 처리방침", systemImage: "hand.raised")
             }
-            Link(destination: URL(string: "https://github.com/outinletter/remindcall")!) {
-                Label("지원 및 문의", systemImage: "questionmark.circle")
+            Link(destination: URL(string: "mailto:outinaddvalue@gmail.com")!) {
+                Label("지원 및 문의", systemImage: "envelope")
             }
             LabeledContent("버전", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
         }
@@ -250,7 +252,7 @@ struct NumberLabelsView: View {
                         Text(item.label).font(.body.weight(.medium)).foregroundStyle(.primary)
                         Text(item.number).font(.subheadline).foregroundStyle(.secondary)
                         if LabelDirectory.e164(item.number) == nil {
-                            Text("번호 형식을 확인하세요").font(.caption).foregroundStyle(.orange)
+                            Text("번호 형식을 확인하세요").font(.caption).foregroundStyle(Color.urgent)
                         }
                     }
                 }

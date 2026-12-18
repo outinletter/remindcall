@@ -14,3 +14,11 @@ extension Font {
         .system(size: UIFontMetrics(forTextStyle: .subheadline).scaledValue(for: 14))
     }
 }
+
+extension Color {
+    /// 흰 배경에서도 글자 대비 4.5:1 이상이 되는 주의(주황) 글자색
+    static let urgent = Color(UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor.systemOrange : UIColor(red: 0.70, green: 0.32, blue: 0.0, alpha: 1) })
+    /// 흰 아이콘을 얹어도 대비가 충분한 통화 초록
+    static let callGreen = Color(red: 0.11, green: 0.58, blue: 0.24)
+}

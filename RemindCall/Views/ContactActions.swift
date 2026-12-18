@@ -97,19 +97,19 @@ struct ContactMenuModifier: ViewModifier {
         } else if phones.count > 1 {
             Menu {
                 ForEach(phones, id: \.self) { phone in
-                    Button("\(phone.label) \(phone.number)") {
+                    Button("\(phone.label) \(phone.display)") {
                         ContactActions.call(phone, contact: contact, context: context, openURL: openURL)
                     }
                 }
             } label: { Label("전화", systemImage: "phone") }
             Menu {
                 ForEach(phones, id: \.self) { phone in
-                    Button("\(phone.label) \(phone.number)") { ContactActions.message(phone, openURL: openURL) }
+                    Button("\(phone.label) \(phone.display)") { ContactActions.message(phone, openURL: openURL) }
                 }
             } label: { Label("메시지", systemImage: "message") }
             Menu {
                 ForEach(phones, id: \.self) { phone in
-                    Button("\(phone.label) \(phone.number)") { ContactActions.copy(phone.number) }
+                    Button("\(phone.label) \(phone.display)") { ContactActions.copy(phone.number) }
                 }
             } label: { Label("번호 복사", systemImage: "doc.on.doc") }
         }

@@ -263,7 +263,7 @@ struct RecentsView: View {
         if let badge {
             HStack(spacing: 4) {
                 if let icon { ZodiacCircle(icon: icon) }
-                Text(badge.text).foregroundStyle(badge.urgent ? .orange : .secondary)
+                Text(badge.text).foregroundStyle(badge.urgent ? Color.urgent : Color.secondary)
             }.fixedSize()
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityText ?? badge.text)

@@ -147,12 +147,12 @@ struct CallCardView: View {
         }
         .confirmationDialog("전화할 번호", isPresented: $showNumberPicker, titleVisibility: .visible) {
             ForEach(contact.phones, id: \.self) { phone in
-                Button("\(phone.label) \(phone.number)") { call(phone) }
+                Button("\(phone.label) \(phone.display)") { call(phone) }
             }
         }
         .confirmationDialog("메시지 보낼 번호", isPresented: $showMessagePicker, titleVisibility: .visible) {
             ForEach(contact.phones, id: \.self) { phone in
-                Button("\(phone.label) \(phone.number)") { message(phone) }
+                Button("\(phone.label) \(phone.display)") { message(phone) }
             }
         }
     }
@@ -170,7 +170,7 @@ struct CallCardView: View {
         return Group {
             if !chips.isEmpty {
                 FlowLayout(spacing: 8) {
-                    ForEach(chips, id: \.text) { chip in
+                    ForEach(Array(chips.enumerated()), id: \.offset) { _, chip in
                         HStack(spacing: 4) {
                             if let icon = chip.icon { Text(verbatim: icon).accessibilityHidden(true) }
                             Text(verbatim: chip.text)
@@ -278,7 +278,7 @@ struct CallCardView: View {
                 }
             }
             .disabled(contact.phones.isEmpty)
-            ActionButton(symbol: "phone.fill", title: "전화", tint: .green, size: 76) {
+            ActionButton(symbol: "phone.fill", title: "전화", tint: Color.callGreen, size: 76) {
                 // 탭하면 첫 번호로 바로 건다. 다른 번호는 길게 눌러 고른다.
                 if let phone = contact.phones.first { call(phone) }
             }
@@ -286,7 +286,7 @@ struct CallCardView: View {
             .contextMenu {
                 if contact.phones.count > 1 {
                     ForEach(contact.phones, id: \.self) { phone in
-                        Button("\(phone.label) \(phone.number)") { call(phone) }
+                        Button("\(phone.label) \(phone.display)") { call(phone) }
                     }
                 }
             }
@@ -324,12 +324,13 @@ private struct ActionButton: View {
     var size: CGFloat = 64
     var symbolColor: Color = .white
     let action: () -> Void
+    @ScaledMetric(relativeTo: .title2) private var iconScale: CGFloat = 1
 
     var body: some View {
         VStack(spacing: 6) {
             Button(action: action) {
                 Image(systemName: symbol)
-                    .font(.system(size: size * 0.36, weight: .semibold))
+                    .font(.system(size: size * 0.36 * min(iconScale, 1.3), weight: .semibold))
                     .foregroundStyle(symbolColor)
                     .frame(width: size, height: size)
                     .background(tint, in: Circle())

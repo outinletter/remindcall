@@ -32,7 +32,7 @@ struct PhoneCard: View {
                 Button { onCall(phone) } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(phone.number)
+                            Text(phone.display)
                                 .font(.system(.title2, design: .rounded, weight: .semibold))
                                 .monospacedDigit()
                             Text(phone.label).font(.caption).foregroundStyle(.secondary)
@@ -44,7 +44,7 @@ struct PhoneCard: View {
                     }
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(L("\(phone.label) \(phone.number)에 전화"))
+                .accessibilityLabel(L("\(phone.label) \(phone.display)에 전화"))
                 .contextMenu {
                     Button { onCall(phone) } label: { Label("전화", systemImage: "phone") }
                     Button { ContactActions.message(phone, openURL: openURL) } label: {

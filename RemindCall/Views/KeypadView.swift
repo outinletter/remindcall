@@ -128,7 +128,7 @@ struct KeypadView: View {
                         .font(.system(size: keySize * 0.46))
                         .foregroundStyle(.white)
                         .frame(width: keySize, height: keySize)
-                        .background(Color(red: 0.11, green: 0.58, blue: 0.24), in: Circle())
+                        .background(Color.callGreen, in: Circle())
                 }
                 .buttonStyle(KeyPressStyle())
                 .accessibilityLabel("전화")
