@@ -18,7 +18,6 @@
 - [ ] 생년월일·띠·명리 카드와 최근 목록 정보 줄 기기 확인(연도 있는 생일만 명리 표시) (`Services/BirthInfo.swift`, `Views/Cards.swift`, `Views/RecentsView.swift`)
 - [ ] 로밍 후 즐겨찾기 사라짐: 아이폰에서 복구됐는지 확인, 안 되면 설치본 데이터를 복사해 원인 조사 (`Models/Models.swift`, `Views/FavoritesView.swift`)
 - [ ] 다음 제출 때 새 광고 문구(`app-store/metadata-1.1.json`) 반영, 스크린샷·인스타 이미지·`app-store/` 아이콘을 새 아이콘으로 교체할지 결정
-- [ ] pbxproj 기본 버전(1.0 (1))을 실제 버전에 맞출 것(빌드 번호는 제출 때만 변경)
 
 ## 주의사항 / 결정된 사항
 - 통화 기록은 발신 버튼 즉시가 아니라 `Services/PendingCall.swift`가 보류했다가 앱이 백그라운드로 갈 때 기록한다(확인창 취소 구분). 확인창이 scenePhase를 inactive로 만든다는 가정이라 기기 확인 필요.
@@ -26,6 +25,7 @@
 - 버전·빌드 번호는 pbxproj가 아니라 archive 때 `MARKETING_VERSION=`·`CURRENT_PROJECT_VERSION=` 인자로 준다.
 
 ## 최근 변경
+- 2026-12-19 — pbxproj 기본 MARKETING_VERSION 1.0→1.3(빌드 번호 1 유지, 제출 때만 변경) / 빌드 통과
 - 2026-12-19 — 최근 필터 "메모" 영문 Notes(키 filter.notes, ko/en/ja/zh) / 빌드 통과·미설치. 푸시 거절은 해결됨(정상 푸시)
 - 2026-12-19 — try! 제거(저장소 실패 시 임시 저장소+안내), 단위 테스트 타깃 RemindCallTests 추가(Swift Testing, RemindCallTests/LogicTests.swift: 번호 서식·NameSort·구역·별자리·음력) / 호스트 테스트는 시뮬레이터 불가라 build-for-testing까지만, 실행은 기기 필요
 - 2026-12-19 — 설정 HIG 12건: 이름표 시트 키보드 완료·detent·형식 경고, 표시 설정 ⊖⊕ 44pt·초기화 확인, 알림 시각 DatePicker(bdayMinute 추가), 푸터 단축, 섹션 정리, iCloud 설정 열기, 문의 메일 실패 시 주소 복사 / 빌드 통과·미설치
