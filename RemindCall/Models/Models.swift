@@ -31,6 +31,10 @@ final class ContactProfile {
     var phoneKey: String = ""
     var tagsText: String = ""
     var isFavorite: Bool = false
+    /// 음력 생일(0이면 설정 안 함)
+    var lunarMonth: Int = 0
+    var lunarDay: Int = 0
+    var lunarLeap: Bool = false
 
     init(phoneKey: String) {
         self.phoneKey = phoneKey

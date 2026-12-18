@@ -74,7 +74,7 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         var items: [Item] = []
         for contact in contacts {
             if favoritesOnly && !contact.allKeys.contains(where: favoriteKeys.contains) { continue }
-            guard let next = contact.birthday?.nextBirthday(),
+            guard let next = contact.nextBirthday,
                   let base = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: next.date) else { continue }
             let memo = contact.allKeys.compactMap { memos[$0] }.first.map { "\n📝 \($0)" } ?? ""
             let turning = next.turning.map { " (" + L("\($0)번째 생일") + ")" } ?? ""

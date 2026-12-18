@@ -50,7 +50,7 @@ struct FavoritesView: View {
             case .recent, .stale:
                 guard let date = c.allKeys.compactMap({ last[$0] }).max() else { return .greatestFiniteMagnitude }
                 return date.timeIntervalSince1970 * (sort == .recent ? -1 : 1)
-            case .birthday: return Double(c.birthday?.nextBirthday()?.days ?? .max)
+            case .birthday: return Double(c.nextBirthday?.days ?? .max)
             }
         }
         return found.sorted {

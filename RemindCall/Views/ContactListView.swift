@@ -76,7 +76,7 @@ struct ContactListView: View {
             let ids = Set(withDate.map(\.id))
             return withDate + base.filter { !ids.contains($0.id) }
         case .birthday:
-            let withDays = base.compactMap { c in c.birthday?.nextBirthday().map { (c, $0.days) } }
+            let withDays = base.compactMap { c in c.nextBirthday.map { (c, $0.days) } }
                 .sorted { $0.1 < $1.1 }
                 .map(\.0)
             let ids = Set(withDays.map(\.id))

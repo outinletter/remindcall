@@ -60,14 +60,19 @@ struct PhoneCard: View {
 }
 
 struct BirthdayCard: View {
-    let birthday: DateComponents
+    let next: (date: Date, days: Int, turning: Int?)
+    var lunar: LunarBirthday?
 
     var body: some View {
-        if let next = birthday.nextBirthday() {
-            InfoCard(title: "생일", symbol: "gift") {
+        InfoCard(title: "생일", symbol: "gift") {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(next.date.formatted(.dateTime.month().day().locale(LanguageManager.shared.locale)))
-                        .font(.title2.weight(.semibold))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(next.date.formatted(.dateTime.month().day().locale(LanguageManager.shared.locale)))
+                            .font(.title2.weight(.semibold))
+                        if let lunar {
+                            Text(lunar.text).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
                     if let turning = next.turning {
                         Text("\(turning)번째 생일").font(.subheadline).foregroundStyle(.secondary)
                     }
@@ -78,7 +83,6 @@ struct BirthdayCard: View {
                                             : L("생일까지 \(next.days)일"))
                         .foregroundStyle(next.days <= 7 ? .orange : .secondary)
                 }
-            }
         }
     }
 }
@@ -301,5 +305,71 @@ struct TagEditorView: View {
             .onAppear { text = tags.joined(separator: ", ") }
         }
         .presentationDetents([.height(220)])
+    }
+}
+
+/// 이 앱에서만 쓰는 인물별 음력 생일 설정 진입 카드
+struct LunarBirthdayCard: View {
+    let lunar: LunarBirthday?
+    let onEdit: () -> Void
+
+    var body: some View {
+        Button(action: onEdit) {
+            InfoCard(title: "음력 생일", symbol: "moon.stars") {
+                HStack {
+                    Text(lunar?.text ?? L("설정 안 함"))
+                        .foregroundStyle(lunar == nil ? .secondary : .primary)
+                    Spacer()
+                    Text(lunar == nil ? "설정" : "변경").foregroundStyle(.tint)
+                }
+                .frame(minHeight: 28)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(L("이 사람의 음력 생일을 지정합니다"))
+    }
+}
+
+struct LunarBirthdayEditor: View {
+    let current: LunarBirthday?
+    let onSave: (LunarBirthday?) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var enabled = false
+    @State private var month = 1
+    @State private var day = 1
+    @State private var leap = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Toggle("음력 생일 사용", isOn: $enabled)
+                } footer: {
+                    Text("켜면 양력 생일 대신 음력 생일을 기준으로 D-day와 알림이 계산됩니다. 이 앱에만 저장되며 연락처는 바뀌지 않습니다.")
+                }
+                if enabled {
+                    Section {
+                        Picker("월", selection: $month) { ForEach(1...12, id: \.self) { Text("\($0)").tag($0) } }
+                        Picker("일", selection: $day) { ForEach(1...30, id: \.self) { Text("\($0)").tag($0) } }
+                        Toggle("윤달", isOn: $leap)
+                    }
+                }
+            }
+            .navigationTitle("음력 생일")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("취소") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("저장") {
+                        onSave(enabled ? LunarBirthday(month: month, day: day, leap: leap) : nil)
+                        dismiss()
+                    }
+                }
+            }
+            .onAppear {
+                if let current { enabled = true; month = current.month; day = current.day; leap = current.leap }
+            }
+        }
+        .presentationDetents([.medium])
     }
 }

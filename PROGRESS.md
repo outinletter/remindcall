@@ -13,6 +13,7 @@
 - 12-04 HIG 8건 반영(44pt·라이트 모드 카드·글자 크기·동작 줄이기·햅틱·홈 빠른 메뉴·즐겨찾기 편집), 목록 태그를 이름 줄에 배치, 상세 상단 버튼-사진 겹침 수정.
 
 ## 다음 할 일
+- [ ] 기기 확인: 통화 후 최근 목록 즉시 반영(저장+백그라운드 작업 추가, `Services/PendingCall.swift`), 인물별 음력 생일 설정(카드의 '음력 생일' → `Services/LunarBirthday.swift`, `Views/Cards.swift`) — 1.3(9)에는 미포함, 다음 버전 대상
 - [ ] 1.3 심사 결과 대응
 - [ ] 푸시 거절 해결(원격 2커밋 리베이스 후 푸시)
 - [ ] 생년월일·띠·명리 카드와 최근 목록 정보 줄 기기 확인(연도 있는 생일만 명리 표시) (`Services/BirthInfo.swift`, `Views/Cards.swift`, `Views/RecentsView.swift`)
@@ -26,6 +27,7 @@
 - 버전·빌드 번호는 pbxproj가 아니라 archive 때 `MARKETING_VERSION=`·`CURRENT_PROJECT_VERSION=` 인자로 준다.
 
 ## 최근 변경
+- 2026-12-18 — 통화 기록 즉시 저장 보강, 인물별 음력 생일(ContactProfile lunar 필드, D-day·알림 반영) 추가 / 빌드 통과·미설치
 - 2026-12-17 — 아이콘 전화기 모서리 라운드·귀/입 두께 축소(IconConcepts svg→AppIcon.png), 1.3(9) 업로드 후 1.3(8) 취소·재제출 / 결과 대기, 기기 설치는 중단돼 재설치 필요
 - 2026-12-17 — 1.3(8) 업로드·4개 언어 문구·스크린샷(screenshots-1.3) 교체·심사 제출 / 결과 대기, 기기에서 통화 취소 시 기록 안 남는지 확인, 푸시 미완(원격 2커밋 리베이스 필요)
 - 2026-12-17 — 새 기능 스크린샷 4개 언어×4장 생성(`app-store/make_screenshots_1.3.py` → `app-store/screenshots-1.3/`, 아일랜드 가림) / 설정·상세 카드 화면은 미촬영

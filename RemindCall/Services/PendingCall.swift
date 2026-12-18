@@ -34,7 +34,14 @@ final class PendingCall {
     }
 
     private func record(_ key: String, name: String) {
-        Store.shared?.mainContext.insert(CallLog(phoneKey: key))
+        // 앱이 곧 중단되므로 백그라운드 작업 시간을 확보하고 즉시 저장한다(저장 전에 중단되면 목록에 안 남음).
+        var taskID = UIBackgroundTaskIdentifier.invalid
+        taskID = UIApplication.shared.beginBackgroundTask { UIApplication.shared.endBackgroundTask(taskID) }
+        if let context = Store.shared?.mainContext {
+            context.insert(CallLog(phoneKey: key))
+            try? context.save()
+        }
+        if taskID != .invalid { UIApplication.shared.endBackgroundTask(taskID) }
         let defaults = UserDefaults.standard
         if defaults.bool(forKey: "postCallEnabled") {
             let minutes = defaults.object(forKey: "postCallMinutes") as? Int ?? 10
