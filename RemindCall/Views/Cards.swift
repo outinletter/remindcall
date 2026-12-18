@@ -60,11 +60,13 @@ struct PhoneCard: View {
 }
 
 struct BirthdayCard: View {
-    let next: (date: Date, days: Int, turning: Int?)
+    let next: (date: Date, days: Int, turning: Int?)?
     var lunar: LunarBirthday?
+    let onEditLunar: () -> Void
 
     var body: some View {
         InfoCard(title: "생일", symbol: "gift") {
+            if let next {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(next.date.formatted(.dateTime.month().day().locale(LanguageManager.shared.locale)))
@@ -83,6 +85,15 @@ struct BirthdayCard: View {
                                             : L("생일까지 \(next.days)일"))
                         .foregroundStyle(next.days <= 7 ? .orange : .secondary)
                 }
+            }
+            Button(action: onEditLunar) {
+                Label(lunar == nil ? "음력 생일 설정" : "음력 생일 변경", systemImage: "moon.stars")
+                    .font(.subheadline)
+                    .frame(minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityHint(L("이 사람의 음력 생일을 지정합니다"))
         }
     }
 }
@@ -305,28 +316,6 @@ struct TagEditorView: View {
             .onAppear { text = tags.joined(separator: ", ") }
         }
         .presentationDetents([.height(220)])
-    }
-}
-
-/// 이 앱에서만 쓰는 인물별 음력 생일 설정 진입 카드
-struct LunarBirthdayCard: View {
-    let lunar: LunarBirthday?
-    let onEdit: () -> Void
-
-    var body: some View {
-        Button(action: onEdit) {
-            InfoCard(title: "음력 생일", symbol: "moon.stars") {
-                HStack {
-                    Text(lunar?.text ?? L("설정 안 함"))
-                        .foregroundStyle(lunar == nil ? .secondary : .primary)
-                    Spacer()
-                    Text(lunar == nil ? "설정" : "변경").foregroundStyle(.tint)
-                }
-                .frame(minHeight: 28)
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityHint(L("이 사람의 음력 생일을 지정합니다"))
     }
 }
 
