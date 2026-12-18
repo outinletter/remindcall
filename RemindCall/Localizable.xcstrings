@@ -4668,6 +4668,28 @@
           }
         }
       }
+    },
+    "다음 생일 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next birthday %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の誕生日 %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下个生日 %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

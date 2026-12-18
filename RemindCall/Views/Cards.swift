@@ -61,6 +61,7 @@ struct PhoneCard: View {
 
 struct BirthdayCard: View {
     let next: (date: Date, days: Int, turning: Int?)?
+    var birthDate: DateComponents?
     var lunar: LunarBirthday?
     var usesLunar = false
     let onToggleLunar: () -> Void
@@ -70,7 +71,7 @@ struct BirthdayCard: View {
         InfoCard(title: "생일", symbol: "gift") {
             if let next {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(next.date.formatted(.dateTime.month().day().locale(locale)))
+                    Text(headline(next.date, locale))
                         .font(.title2.weight(.semibold))
                     if let turning = next.turning {
                         Text("\(turning)번째 생일").font(.subheadline).foregroundStyle(.secondary)
@@ -98,8 +99,17 @@ struct BirthdayCard: View {
         }
     }
 
+    /// 큰 글씨: 출생 연도가 있으면 태어난 날(연·월·일), 없으면 다가오는 생일의 월·일
+    private func headline(_ next: Date, _ locale: Locale) -> String {
+        if let birth = birthDate, let year = birth.year, year > 1900, let month = birth.month, let day = birth.day,
+           let date = Calendar(identifier: .gregorian).date(from: DateComponents(year: year, month: month, day: day, hour: 12)) {
+            return date.formatted(.dateTime.year().month().day().locale(locale))
+        }
+        return next.formatted(.dateTime.month().day().locale(locale))
+    }
+
     private func subtitle(_ date: Date, _ locale: Locale) -> String {
-        var parts = [date.formatted(.dateTime.year().month().day().weekday(.wide).locale(locale))]
+        var parts = [L("다음 생일 \(date.formatted(.dateTime.year().month().day().weekday(.wide).locale(locale)))")]
         if let lunar { parts.append(lunar.text) }
         return parts.joined(separator: " · ")
     }
