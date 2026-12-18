@@ -70,7 +70,7 @@ struct BirthdayCard: View {
             if let next {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(next.date.formatted(.dateTime.month().day().locale(LanguageManager.shared.locale)))
+                        Text(next.date.formatted(.dateTime.year().month().day().locale(LanguageManager.shared.locale)))
                             .font(.title2.weight(.semibold))
                         if let lunar {
                             Text(lunar.text + (usesLunar ? " · " + L("음력 기준") : ""))

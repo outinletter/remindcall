@@ -194,12 +194,15 @@ struct CallCardView: View {
     }
 
     private var dismissGesture: some Gesture {
-        DragGesture(minimumDistance: 20)
+        DragGesture(minimumDistance: 40)
             .onChanged { value in
                 let w = value.translation.width, h = value.translation.height
                 if dragMode == .undecided {
-                    if abs(w) > abs(h) {
+                    // 방향이 분명할 때만 닫기 동작으로 본다(대각선·스크롤 중 오작동 방지)
+                    if abs(w) > abs(h) * 2 {
                         dragMode = w > 0 ? .horizontal : .ignored
+                    } else if abs(h) < abs(w) * 2 {
+                        dragMode = .ignored
                     } else {
                         // 아래로 끌어내리기는 카드 목록이 맨 위일 때만
                         dragMode = (h > 0 && scrollY >= -1) ? .vertical : .ignored
@@ -212,8 +215,8 @@ struct CallCardView: View {
                 }
             }
             .onEnded { value in
-                let close = (dragMode == .horizontal && (value.translation.width > 100 || value.predictedEndTranslation.width > 250))
-                    || (dragMode == .vertical && (value.translation.height > 120 || value.predictedEndTranslation.height > 300))
+                let close = (dragMode == .horizontal && (value.translation.width > 170 || value.predictedEndTranslation.width > 450))
+                    || (dragMode == .vertical && (value.translation.height > 220 || value.predictedEndTranslation.height > 600))
                 dragMode = .undecided
                 if close {
                     dismiss()
