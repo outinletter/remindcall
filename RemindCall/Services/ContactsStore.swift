@@ -167,8 +167,8 @@ struct ZodiacCircle: View {
     let icon: String
     var body: some View {
         Text(icon)
-            .font(.system(size: 14))
-            .frame(width: 24, height: 24)
+            .font(.system(size: 12))
+            .frame(width: 20, height: 20)
             .background(Circle().fill(Color.secondary.opacity(0.18)))
             .accessibilityHidden(true)
     }

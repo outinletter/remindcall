@@ -4822,6 +4822,28 @@
           }
         }
       }
+    },
+    "RemindCall에서 건 통화만 표시됩니다 · 부재중은 전화 앱에서": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only calls made from RemindCall · Missed calls are in Phone"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RemindCallからの発信のみ表示 · 不在着信は電話アプリで"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅显示从RemindCall拨出的电话 · 未接来电请看“电话”"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

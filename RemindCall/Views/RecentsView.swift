@@ -96,11 +96,8 @@ struct RecentsView: View {
                     .listStyle(.plain)
                     // 안내 문구는 목록 길이와 상관없이 하단에 고정
                     .safeAreaInset(edge: .bottom, spacing: 0) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("시스템 전화 앱의 통화 기록은 iOS 정책상 볼 수 없어, RemindCall에서 건 통화만 표시됩니다.")
-                            Text("부재중 전화는 전화 앱에서 확인하세요.")
-                        }
-                        .font(.footnote)
+                        Text("RemindCall에서 건 통화만 표시됩니다 · 부재중은 전화 앱에서")
+                        .font(.caption)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 16)
@@ -174,20 +171,32 @@ struct RecentsView: View {
         let count = group.events.count
         let isOpen = expanded.contains(group.id)
         let preview = group.events.first { !$0.isCall } ?? group.latest
-        // 전화 앱처럼 행을 누르면 발신, ⓘ를 누르면 상세
+        // 전화 앱처럼 행을 누르면 발신, 길게 누르면 상세
         return HStack(spacing: 0) {
             Button {
                 call(group.latest, contact: contact)
             } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: group.latest.isCall ? "phone.arrow.up.right" : "note.text")
-                        .foregroundStyle(group.latest.isCall ? .green : .yellow)
-                        .frame(width: 28)
+                    if let contact {
+                        AvatarView(contact: contact, size: 40)
+                            .overlay(alignment: .bottomTrailing) {
+                                Image(systemName: group.latest.isCall ? "phone.arrow.up.right.circle.fill" : "note.text")
+                                    .font(.caption2)
+                                    .symbolRenderingMode(.palette)
+                                    .foregroundStyle(.white, group.latest.isCall ? .green : .yellow)
+                                    .offset(x: 3, y: 3)
+                            }
+                            .accessibilityHidden(true)
+                    } else {
+                        Image(systemName: group.latest.isCall ? "phone.arrow.up.right" : "note.text")
+                            .foregroundStyle(group.latest.isCall ? .green : .yellow)
+                            .frame(width: 40)
+                    }
                     VStack(alignment: .leading, spacing: 4) {
                         // 시각은 이름 줄에 두어 아랫줄들이 행 너비를 다 쓰게 한다.
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
                             Text(contact?.name ?? group.latest.key).font(.listName).lineLimit(1)
-                            if count > 1 { Text(verbatim: "(\(count))").font(.listName.weight(.regular)).foregroundStyle(.secondary).fixedSize() }
+                            if count > 1 { Text(verbatim: "(\(count))").font(.listBody).foregroundStyle(.secondary).fixedSize() }
                             Spacer(minLength: 8)
                             Text(Self.timeText(group.latest.date))
                                 .font(.listMeta)
@@ -203,30 +212,26 @@ struct RecentsView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            if count > 1, !editMode.isEditing {
-                Button {
-                    withAnimation(reduceMotion ? nil : .default) { _ = isOpen ? expanded.remove(group.id) : expanded.insert(group.id).memberAfterInsert }
-                } label: {
-                    Image(systemName: isOpen ? "chevron.up" : "chevron.down")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+            if !editMode.isEditing {
+                if count > 1 {
+                    Button {
+                        withAnimation(reduceMotion ? nil : .default) { _ = isOpen ? expanded.remove(group.id) : expanded.insert(group.id).memberAfterInsert }
+                    } label: {
+                        Image(systemName: isOpen ? "chevron.up" : "chevron.down")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel(isOpen ? L("접기") : L("펼치기"))
+                } else {
+                    Color.clear.frame(width: 44, height: 44) // 시각 열을 맞추기 위한 자리
                 }
-                .buttonStyle(.borderless)
-                .accessibilityLabel(isOpen ? L("접기") : L("펼치기"))
             }
-            if let contact {
-                Button { onSelect(contact) } label: {
-                    Image(systemName: "info.circle")
-                        .font(.title3)
-                        .foregroundStyle(.tint)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.borderless)
-                .accessibilityLabel("상세 보기")
-            }
+        }
+        .contextMenu {
+            if let contact { Button { onSelect(contact) } label: { Label("상세 보기", systemImage: "person.text.rectangle") } }
         }
     }
 
@@ -291,6 +296,7 @@ struct RecentsView: View {
         if calendar.isDateInYesterday(date) { return L("어제") }
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: .now)).day ?? 0
         if days > 1, days < 7 { return date.formatted(.dateTime.weekday(.wide).locale(locale)) }
+        if calendar.isDate(date, equalTo: .now, toGranularity: .year) { return date.formatted(.dateTime.month(.defaultDigits).day().locale(locale)) }
         return date.formatted(Date.FormatStyle(date: .numeric, time: .omitted, locale: locale))
     }
 
