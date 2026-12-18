@@ -76,7 +76,7 @@ struct RecentsView: View {
                             if expanded.contains(group.id), group.events.count > 1, !editMode.isEditing {
                                 ForEach(group.events.prefix(30)) { event in
                                     detailRow(event, contact: group.contact)
-                                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
                                         .selectionDisabled()
                                         .swipeActions { Button("삭제", role: .destructive) { delete(event) } }
                                 }
