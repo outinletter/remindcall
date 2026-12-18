@@ -263,6 +263,7 @@ struct NumberLabelsView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { showNew = true } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("이름표 추가")
             }
         }
         .sheet(isPresented: $showNew) { LabelEditorView(existing: nil, number: "") }

@@ -46,7 +46,6 @@ struct ContactListView: View {
     @AppStorage("contactSort") private var sort: ContactSort = .name
     @AppStorage("listFieldOrder") private var orderRaw = InfoField.listOrder
     @AppStorage("listFieldEnabled") private var enabledRaw = InfoField.listEnabled
-    @AppStorage("listShowStar") private var showStar = true
     @Environment(\.openURL) private var openURL
 
     @Query private var calls: [CallLog]
@@ -142,6 +141,7 @@ struct ContactListView: View {
                     Button { showSettings = true } label: {
                         Image(systemName: "slider.horizontal.3")
                     }
+                    .accessibilityLabel("표시 설정")
                     Menu {
                         Picker("정렬", selection: $sort) {
                             ForEach(ContactSort.allCases) { option in
@@ -151,17 +151,17 @@ struct ContactListView: View {
                     } label: {
                         Image(systemName: "arrow.up.arrow.down.circle")
                     }
+                    .accessibilityLabel("정렬")
                 }
             }
             .sheet(isPresented: $showSettings) {
                 FieldSettingsView(
                     title: "연락처 표시 설정",
                     orderRaw: $orderRaw, enabledRaw: $enabledRaw,
-                    defaultOrder: InfoField.listOrder, defaultEnabled: InfoField.listEnabled,
-                    extra: ExtraToggle(title: "이름 옆 즐겨찾기 별", symbol: "star", isOn: $showStar)
+                    defaultOrder: InfoField.listOrder, defaultEnabled: InfoField.listEnabled
                 ) { fields in
                     ContactRow(contact: .sample, fields: fields, memo: SampleData.memo,
-                               tags: SampleData.tags, isFavorite: true, showStar: showStar,
+                               tags: SampleData.tags, isFavorite: true, showStar: true,
                                lastDate: SampleData.lastDate, trailing: nil)
                         .padding(14)
                         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -189,7 +189,7 @@ struct ContactListView: View {
                     memo: contact.allKeys.compactMap { memos[$0] }.max { $0.createdAt < $1.createdAt }?.body,
                     tags: contact.allKeys.compactMap { tagsByKey[$0] }.first ?? [],
                     isFavorite: favorite,
-                    showStar: showStar,
+                    showStar: true,
                     lastDate: lastDate,
                     // 최근 연락순·오래된 순일 때는 마지막 연락 시점을 이름 줄 오른쪽에 붙인다.
                     trailing: (sort == .recent || sort == .stale) && !fields.contains(.last)

@@ -88,6 +88,7 @@ struct FavoritesView: View {
                     Button { showSettings = true } label: {
                         Image(systemName: "slider.horizontal.3")
                     }
+                    .accessibilityLabel("표시 설정")
                 }
             }
             .sheet(isPresented: $showSettings) {

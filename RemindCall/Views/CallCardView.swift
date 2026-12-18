@@ -144,6 +144,48 @@ struct CallCardView: View {
         context.insert(ContactNote(phoneKey: contact.primaryKey, body: text))
     }
 
+    /// 이름 아래에 생일·띠(또는 별자리)·D-day를 알약 모양으로 요약한다.
+    private var heroChips: some View {
+        let chips = heroChipItems
+        return Group {
+            if !chips.isEmpty {
+                FlowLayout(spacing: 8) {
+                    ForEach(chips, id: \.text) { chip in
+                        HStack(spacing: 4) {
+                            if let icon = chip.icon { Text(verbatim: icon).accessibilityHidden(true) }
+                            Text(verbatim: chip.text)
+                        }
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(chip.urgent ? Color.primary : Color.primary.opacity(0.85))
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(chip.urgent ? Color.orange.opacity(0.28) : Color.primary.opacity(0.08), in: Capsule())
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                .padding(.top, 4)
+            }
+        }
+    }
+
+    private var heroChipItems: [(icon: String?, text: String, urgent: Bool)] {
+        var items: [(icon: String?, text: String, urgent: Bool)] = []
+        let locale = LanguageManager.shared.locale
+        if let next = contact.nextBirthday {
+            if let b = contact.birthday, let y = b.year, y > 1900, let m = b.month, let d = b.day {
+                items.append(("🎂", "\(y).\(m).\(d)", false))
+            } else {
+                items.append(("🎂", next.date.formatted(.dateTime.month().day().locale(locale)), false))
+            }
+            if SajuSetting.shared.isOn, let info = BirthInfo(contact.birthday) {
+                items.append((info.animal, info.animalName, false))
+            } else if let sign = StarSign(contact.birthday) {
+                items.append((sign.symbol, sign.name, false))
+            }
+            items.append((nil, next.days == 0 ? L("오늘!") : "D-\(next.days)", next.days <= 7))
+        }
+        return items
+    }
+
     private var header: some View {
         VStack(spacing: 6) {
             AvatarView(contact: contact, size: 88)
@@ -154,6 +196,7 @@ struct CallCardView: View {
             if !contact.company.isEmpty {
                 Text(contact.company).font(.subheadline).foregroundStyle(.secondary)
             }
+            heroChips
             Text(lastContact.map { L("마지막 연락 \($0.formatted(.relative(presentation: .named).locale(LanguageManager.shared.locale)))") } ?? L("아직 연락 기록 없음"))
                 .font(.footnote)
                 .foregroundStyle(.secondary)

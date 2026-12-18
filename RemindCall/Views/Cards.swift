@@ -79,7 +79,7 @@ struct BirthdayCard: View {
                     Spacer(minLength: 8)
                     Text(next.days == 0 ? L("오늘!") : "D-\(next.days)")
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(next.days <= 7 ? Color.orange : Color.secondary)
+                        .foregroundStyle(Color.primary.opacity(next.days <= 7 ? 1 : 0.7))
                         .padding(.horizontal, 10).padding(.vertical, 4)
                         .background((next.days <= 7 ? Color.orange : Color.secondary).opacity(0.15), in: Capsule())
                         .accessibilityLabel(next.days == 0 ? L("오늘이 생일이에요") : L("생일까지 \(next.days)일"))
@@ -150,7 +150,7 @@ struct BirthInfoCard: View {
             VStack(spacing: 6) {
                 ForEach(0..<5, id: \.self) { i in
                     HStack(spacing: 8) {
-                        Text(verbatim: BirthInfo.elements[i]).font(.footnote).frame(width: 18)
+                        Text(verbatim: BirthInfo.elements[i]).font(.footnote).frame(minWidth: 18)
                         GeometryReader { proxy in
                             Capsule().fill(Color.primary.opacity(0.08))
                                 .overlay(alignment: .leading) {

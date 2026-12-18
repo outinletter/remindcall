@@ -93,6 +93,7 @@ struct FieldSettingsView<Preview: View>: View {
     @ViewBuilder let preview: ([InfoField]) -> Preview
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var visible: [InfoField] { InfoField.visible(orderRaw: orderRaw, enabledRaw: enabledRaw) }
     private var hidden: [InfoField] {
@@ -155,7 +156,7 @@ struct FieldSettingsView<Preview: View>: View {
 
                 Section {
                     Button("기본값으로 되돌리기", role: .destructive) {
-                        withAnimation {
+                        withAnimation(reduceMotion ? nil : .default) {
                             orderRaw = defaultOrder
                             enabledRaw = defaultEnabled
                             extra?.isOn.wrappedValue = true
@@ -185,14 +186,14 @@ struct FieldSettingsView<Preview: View>: View {
     }
 
     private func hide(_ field: InfoField) {
-        withAnimation {
+        withAnimation(reduceMotion ? nil : .default) {
             let shown = visible.filter { $0 != field }
             save(order: shown + [field] + hidden, enabled: Set(shown))
         }
     }
 
     private func show(_ field: InfoField) {
-        withAnimation {
+        withAnimation(reduceMotion ? nil : .default) {
             let shown = visible + [field]
             save(order: shown + hidden.filter { $0 != field }, enabled: Set(shown))
         }
