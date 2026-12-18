@@ -94,6 +94,7 @@ struct FieldSettingsView<Preview: View>: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var confirmReset = false
 
     private var visible: [InfoField] { InfoField.visible(orderRaw: orderRaw, enabledRaw: enabledRaw) }
     private var hidden: [InfoField] {
@@ -120,6 +121,8 @@ struct FieldSettingsView<Preview: View>: View {
                         HStack(spacing: 12) {
                             Button { hide(field) } label: {
                                 Image(systemName: "minus.circle.fill").foregroundStyle(.red).imageScale(.large)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.borderless)
                             .accessibilityLabel(L("\(field.title) 숨기기"))
@@ -128,9 +131,9 @@ struct FieldSettingsView<Preview: View>: View {
                     }
                     .onMove(perform: moveVisible)
                 } header: {
-                    Text("표시 중 · 오른쪽 손잡이를 끌어 순서 변경")
+                    Text("표시 중")
                 } footer: {
-                    Text("위에서부터 이름 아래에 표시됩니다.")
+                    Text("위에서부터 이름 아래에 표시됩니다. 오른쪽 손잡이를 끌어 순서를 바꿀 수 있어요.")
                 }
 
                 if !hidden.isEmpty {
@@ -139,6 +142,8 @@ struct FieldSettingsView<Preview: View>: View {
                             HStack(spacing: 12) {
                                 Button { show(field) } label: {
                                     Image(systemName: "plus.circle.fill").foregroundStyle(.green).imageScale(.large)
+                                        .frame(width: 44, height: 44)
+                                        .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.borderless)
                                 .accessibilityLabel(L("\(field.title) 표시하기"))
@@ -155,13 +160,17 @@ struct FieldSettingsView<Preview: View>: View {
                 }
 
                 Section {
-                    Button("기본값으로 되돌리기", role: .destructive) {
-                        withAnimation(reduceMotion ? nil : .default) {
-                            orderRaw = defaultOrder
-                            enabledRaw = defaultEnabled
-                            extra?.isOn.wrappedValue = true
+                    Button("기본값으로 되돌리기", role: .destructive) { confirmReset = true }
+                        .confirmationDialog("표시 설정을 기본값으로 되돌릴까요?", isPresented: $confirmReset, titleVisibility: .visible) {
+                            Button("기본값으로 되돌리기", role: .destructive) {
+                                withAnimation(reduceMotion ? nil : .default) {
+                                    orderRaw = defaultOrder
+                                    enabledRaw = defaultEnabled
+                                    extra?.isOn.wrappedValue = true
+                                }
+                            }
+                            Button("취소", role: .cancel) {}
                         }
-                    }
                 }
             }
             .environment(\.editMode, .constant(.active))

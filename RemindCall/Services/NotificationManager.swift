@@ -62,7 +62,7 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
 
     // MARK: 생일 알림
 
-    func rescheduleBirthdays(contacts: [ContactInfo], enabled: Bool, hour: Int, offsets: [Int],
+    func rescheduleBirthdays(contacts: [ContactInfo], enabled: Bool, hour: Int, minute: Int = 0, offsets: [Int],
                              favoritesOnly: Bool, favoriteKeys: Set<String>,
                              memos: [String: String]) async {
         let pending = await center.pendingNotificationRequests()
@@ -75,7 +75,7 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         for contact in contacts {
             if favoritesOnly && !contact.allKeys.contains(where: favoriteKeys.contains) { continue }
             guard let next = contact.nextBirthday,
-                  let base = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: next.date) else { continue }
+                  let base = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: next.date) else { continue }
             let memo = contact.allKeys.compactMap { memos[$0] }.first.map { "\n📝 \($0)" } ?? ""
             let turning = next.turning.map { " (" + L("\($0)번째 생일") + ")" } ?? ""
             for days in offsets {

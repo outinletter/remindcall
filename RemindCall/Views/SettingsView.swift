@@ -9,6 +9,7 @@ struct SettingsView: View {
     @AppStorage("postCallMinutes") private var postCallMinutes = 10
     @AppStorage("bdayEnabled") private var bdayEnabled = false
     @AppStorage("bdayHour") private var bdayHour = 9
+    @AppStorage("bdayMinute") private var bdayMinute = 0
     @AppStorage("bdayAlert") private var bdayAlert = 0
     @AppStorage("bdaySecondAlert") private var bdaySecondAlert = 1
     @AppStorage("bdayFavoritesOnly") private var bdayFavoritesOnly = false
@@ -20,6 +21,7 @@ struct SettingsView: View {
     @Query private var calls: [CallLog]
     @State private var cloudStatus: CKAccountStatus?
     @State private var showDenied = false
+    @State private var mailCopied = false
     @State private var directoryStatus: CXCallDirectoryManager.EnabledStatus = .unknown
     @Environment(\.openURL) private var openURL
 
@@ -41,6 +43,11 @@ struct SettingsView: View {
                 Button("취소", role: .cancel) {}
             } message: {
                 Text("설정에서 RemindCall의 알림을 허용한 뒤 다시 켜 주세요.")
+            }
+            .alert("메일 앱을 열 수 없습니다", isPresented: $mailCopied) {
+                Button("확인", role: .cancel) {}
+            } message: {
+                Text("문의 주소를 복사했어요. 원하는 메일 앱에 붙여 넣어 보내 주세요.")
             }
             .task { directoryStatus = await LabelDirectory.status() }
             .task {
@@ -76,7 +83,7 @@ struct SettingsView: View {
         } header: {
             Text("통화")
         } footer: {
-            Text("RemindCall에서 전화를 건 뒤 알림이 옵니다. 알림을 길게 누르면 앱을 열지 않고 메모를 바로 남길 수 있어요. 통화가 끝난 시점은 알 수 없어서 정한 시간 뒤에 알립니다.")
+            Text("RemindCall에서 전화를 건 뒤 정한 시간에 알림이 옵니다. 알림을 길게 누르면 바로 메모를 남길 수 있어요.")
         }
     }
 
@@ -86,7 +93,7 @@ struct SettingsView: View {
         Section {
             Toggle("생일 알림", isOn: permissionBinding($bdayEnabled))
             if bdayEnabled {
-                Picker("알림", selection: $bdayAlert) {
+                Picker("첫 번째 알림", selection: $bdayAlert) {
                     ForEach(BirthdayAlert.choices, id: \.self) { Text(BirthdayAlert.title($0)).tag($0) }
                 }
                 Picker("두 번째 알림", selection: $bdaySecondAlert) {
@@ -95,16 +102,21 @@ struct SettingsView: View {
                         Text(BirthdayAlert.title($0)).tag($0)
                     }
                 }
-                Picker("알림 시각", selection: $bdayHour) {
-                    ForEach(0..<24, id: \.self) { Text(Self.hourText($0)).tag($0) }
-                }
+                DatePicker("알림 시각", selection: Binding(
+                    get: { Calendar.current.date(bySettingHour: bdayHour, minute: bdayMinute, second: 0, of: .now) ?? .now },
+                    set: {
+                        let parts = Calendar.current.dateComponents([.hour, .minute], from: $0)
+                        bdayHour = parts.hour ?? 9
+                        bdayMinute = parts.minute ?? 0
+                    }
+                ), displayedComponents: .hourAndMinute)
                 Toggle("즐겨찾기에 있는 사람만", isOn: $bdayFavoritesOnly)
                     .onChange(of: bdayAlert) { _, new in if bdaySecondAlert == new { bdaySecondAlert = -1 } }
             }
         } header: {
             Text("생일")
         } footer: {
-            Text("알림은 정한 시각에 옵니다. 가까운 생일 순으로 최대 50개를 예약하며, 앱을 열 때마다 갱신됩니다. 오랫동안 앱을 열지 않으면 일부 알림이 빠질 수 있어요.")
+            Text("정한 시각에 알림이 옵니다. 앱을 열 때마다 가까운 생일 순으로 최대 50개를 예약합니다.")
         }
     }
 
@@ -114,6 +126,8 @@ struct SettingsView: View {
         Section {
             Toggle("띠·명리 정보 표시", isOn: Binding(get: { SajuSetting.shared.isOn },
                                               set: { SajuSetting.shared.isOn = $0 }))
+        } header: {
+            Text("표시")
         } footer: {
             Text("끄면 띠와 사주 대신 서양 별자리를 보여 줍니다.")
         }
@@ -147,7 +161,7 @@ struct SettingsView: View {
         } header: {
             Text("수신 전화")
         } footer: {
-            Text("연락처에 없는 번호에서 전화가 오면 정해 둔 이름표(예: 배달 기사)가 수신 화면에 표시됩니다. 전화 앱 설정에서 RemindCall을 허용해야 하며, 이름표 한 줄만 표시할 수 있어요.")
+            Text("연락처에 없는 번호에서 전화가 오면 정해 둔 이름표가 수신 화면에 표시됩니다. 전화 앱 설정에서 RemindCall을 허용해야 합니다.")
         }
     }
 
@@ -156,13 +170,18 @@ struct SettingsView: View {
     private var dataSection: some View {
         Section {
             LabeledContent("iCloud", value: cloudText)
+            if !Store.isLocalOnly, cloudStatus == .noAccount || cloudStatus == .restricted {
+                Button("iCloud 설정 열기") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+            }
             LabeledContent("즐겨찾기", value: L("\(profiles.filter(\.isFavorite).count)개"))
             LabeledContent("메모", value: L("\(notes.count)개"))
             LabeledContent("통화 기록", value: L("\(calls.count)개"))
         } header: {
             Text("저장 데이터")
         } footer: {
-            Text("즐겨찾기·메모·통화 기록은 이 기기와 내 iCloud에 저장됩니다. 항목이 사라지면 여기의 상태와 개수를 확인하세요.")
+            Text("즐겨찾기·메모·통화 기록은 이 기기와 내 iCloud에 저장됩니다.")
         }
     }
 
@@ -191,8 +210,6 @@ struct SettingsView: View {
                 Label("언어", systemImage: "globe")
             }
             .pickerStyle(.navigationLink)
-        } header: {
-            Text("언어")
         } footer: {
             Text("한국어, 영어, 일본어, 중국어(간체)를 지원합니다. 시스템 설정을 고르면 iPhone 언어를 따릅니다.")
         }
@@ -200,7 +217,14 @@ struct SettingsView: View {
             Link(destination: URL(string: "https://outinletter.github.io/privacy-policy/remindcall.html")!) {
                 Label("개인정보 처리방침", systemImage: "hand.raised")
             }
-            Link(destination: URL(string: "mailto:outinaddvalue@gmail.com")!) {
+            Button {
+                let address = "outinaddvalue@gmail.com"
+                if let url = URL(string: "mailto:\(address)") {
+                    openURL(url) { accepted in
+                        if !accepted { UIPasteboard.general.string = address; mailCopied = true }
+                    }
+                }
+            } label: {
                 Label("지원 및 문의", systemImage: "envelope")
             }
             LabeledContent("버전", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
@@ -250,7 +274,7 @@ struct NumberLabelsView: View {
                 Button { editing = item } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.label).font(.body.weight(.medium)).foregroundStyle(.primary)
-                        Text(item.number).font(.subheadline).foregroundStyle(.secondary)
+                        Text(PhoneDisplay.format(item.number)).font(.subheadline).foregroundStyle(.secondary)
                         if LabelDirectory.e164(item.number) == nil {
                             Text("번호 형식을 확인하세요").font(.caption).foregroundStyle(Color.urgent)
                         }
@@ -280,6 +304,8 @@ struct LabelEditorView: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @FocusState private var focus: Field?
+    private enum Field { case number, label }
 
     init(existing: NumberLabel?, number: String) {
         self.existing = existing
@@ -295,15 +321,31 @@ struct LabelEditorView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("전화번호", text: $number).keyboardType(.phonePad)
+                    TextField("전화번호", text: $number)
+                        .keyboardType(.phonePad)
+                        .focused($focus, equals: .number)
                     TextField("이름표 (예: 배달 기사)", text: $label)
+                        .focused($focus, equals: .label)
+                        .submitLabel(.done)
+                        .onSubmit { focus = nil }
                 } footer: {
-                    Text("국내 번호는 010-1234-5678처럼, 해외 번호는 +국가번호로 입력하세요.")
+                    VStack(alignment: .leading, spacing: 4) {
+                        if !number.trimmingCharacters(in: .whitespaces).isEmpty, LabelDirectory.e164(number) == nil {
+                            Label("번호 형식을 확인하세요", systemImage: "exclamationmark.circle")
+                                .foregroundStyle(Color.urgent)
+                        }
+                        Text("국내 번호는 010-1234-5678처럼, 해외 번호는 +국가번호로 입력하세요.")
+                    }
                 }
             }
             .navigationTitle(existing == nil ? L("이름표 추가") : L("이름표 편집"))
             .navigationBarTitleDisplayMode(.inline)
+            .scrollDismissesKeyboard(.interactively)
             .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("완료") { focus = nil }
+                }
                 ToolbarItem(placement: .cancellationAction) { Button("취소") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("저장") {
@@ -320,7 +362,7 @@ struct LabelEditorView: View {
                 }
             }
         }
-        .presentationDetents([.height(300)])
+        .presentationDetents([.medium, .large])
     }
 }
 

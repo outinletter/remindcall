@@ -17,6 +17,7 @@ struct RootView: View {
 
     @AppStorage("bdayEnabled") private var bdayEnabled = false
     @AppStorage("bdayHour") private var bdayHour = 9
+    @AppStorage("bdayMinute") private var bdayMinute = 0
     @AppStorage("bdayAlert") private var bdayAlert = 0
     @AppStorage("bdaySecondAlert") private var bdaySecondAlert = 1
     @AppStorage("bdayFavoritesOnly") private var bdayFavoritesOnly = false
@@ -24,7 +25,7 @@ struct RootView: View {
 
     /// 이 값이 바뀌면 생일 알림을 다시 예약한다.
     private var birthdayKey: String {
-        "\(store.contacts.count)|\(bdayEnabled)|\(bdayHour)|\(bdayAlert)|\(bdaySecondAlert)|\(bdayFavoritesOnly)|"
+        "\(store.contacts.count)|\(bdayEnabled)|\(bdayHour):\(bdayMinute)|\(bdayAlert)|\(bdaySecondAlert)|\(bdayFavoritesOnly)|"
             + "\(profiles.filter(\.isFavorite).count)|\(LunarBirthdays.shared.enabledKeys.count)|\(notes.count)|\(refreshToken)|\(LanguageManager.shared.code)"
     }
 
@@ -103,7 +104,7 @@ struct RootView: View {
         }
         await NotificationManager.shared.rescheduleBirthdays(
             contacts: store.contacts,
-            enabled: bdayEnabled, hour: bdayHour, offsets: BirthdayAlert.offsets(first: bdayAlert, second: bdaySecondAlert),
+            enabled: bdayEnabled, hour: bdayHour, minute: bdayMinute, offsets: BirthdayAlert.offsets(first: bdayAlert, second: bdaySecondAlert),
             favoritesOnly: bdayFavoritesOnly,
             favoriteKeys: Set(profiles.filter(\.isFavorite).map(\.phoneKey)),
             memos: memos.mapValues(\.body)

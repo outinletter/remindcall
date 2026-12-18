@@ -27,6 +27,7 @@
 - 버전·빌드 번호는 pbxproj가 아니라 archive 때 `MARKETING_VERSION=`·`CURRENT_PROJECT_VERSION=` 인자로 준다.
 
 ## 최근 변경
+- 2026-12-19 — 설정 HIG 12건: 이름표 시트 키보드 완료·detent·형식 경고, 표시 설정 ⊖⊕ 44pt·초기화 확인, 알림 시각 DatePicker(bdayMinute 추가), 푸터 단축, 섹션 정리, iCloud 설정 열기, 문의 메일 실패 시 주소 복사 / 빌드 통과·미설치
 - 2026-12-19 — 연락처 이름 정렬: 악센트 초성 묶음, 괄호·The 건너뛰기, 동명 ID 타이브레이크, 정렬 메뉴 "영문 이름은 성 기준" 토글(latinByFamily, NameSort) / 빌드 통과·미설치
 - 2026-12-19 — 상세 화면 HIG 6건: 카드 보조 글씨 Color.softText·크기↑, 오행 라벨 subheadline, 하단 버튼 라벨·배경 진하게, 상단 버튼 44pt·좌우 여백 대칭 / 빌드 통과·미설치
 - 2026-12-19 — 사주 계산 대조(KASI 24절기 API 1920~2028, 39,804일 중 불일치 3일=절기 정오 5분 내) → 근사식 유지. 절기일 출생 안내 추가(BirthInfo.isSolarTermDay, 사주 카드 안내문) / 빌드 통과·미설치
