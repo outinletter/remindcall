@@ -254,8 +254,8 @@ struct FavoriteCard: View {
     }
 
     private func nameRow(withTags: Bool) -> some View {
-        HStack(spacing: 8) {
-            Text(contact.name).font(.listName).foregroundStyle(.primary).lineLimit(1)
+        HStack(spacing: 6) {
+            Text(contact.name).font(.listName).foregroundStyle(.primary).lineLimit(1).layoutPriority(1)
             if withTags, fields.contains(.tags) { fieldView(.tags).fixedSize() }
             if fields.contains(.birthday) { fieldView(.birthday).fixedSize() }
             // 최근 연락 시점은 최근 페이지처럼 이름 줄 오른쪽에 둔다.
@@ -272,7 +272,7 @@ struct FavoriteCard: View {
         switch field {
         case .birthday:
             if let badge = contact.birthdayBadge {
-                Text(badge.text)
+                Text(badge.text.replacingOccurrences(of: "🎂 ", with: ""))
                     .font(.listMeta.weight(.semibold))
                     .foregroundStyle(badge.urgent ? .orange : .secondary)
             }
