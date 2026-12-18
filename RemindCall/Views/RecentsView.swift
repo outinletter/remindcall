@@ -9,6 +9,7 @@ struct RecentsView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .body) private var detailRowHeight: CGFloat = 38
     @State private var selection = Set<String>()
     @State private var editMode = EditMode.inactive
     @State private var confirmClear = false
@@ -74,12 +75,21 @@ struct RecentsView: View {
                                     .tint(.red)
                                 }
                             if expanded.contains(group.id), group.events.count > 1, !editMode.isEditing {
-                                ForEach(group.events.prefix(30)) { event in
-                                    detailRow(event, contact: group.contact)
-                                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-                                        .selectionDisabled()
-                                        .swipeActions { Button("삭제", role: .destructive) { delete(event) } }
+                                // 최근 3개만 보이고 나머지는 이 안에서 스크롤
+                                ScrollView {
+                                    LazyVStack(spacing: 0) {
+                                        ForEach(group.events.prefix(30)) { event in
+                                            detailRow(event, contact: group.contact)
+                                                .contextMenu { Button("삭제", role: .destructive) { delete(event) } }
+                                            Divider().padding(.leading, 40)
+                                        }
+                                    }
                                 }
+                                .scrollBounceBehavior(.basedOnSize)
+                                .frame(maxHeight: detailRowHeight * 3)
+                                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+                                .listRowSeparator(.hidden)
+                                .selectionDisabled()
                             }
                         }
                     }
@@ -264,7 +274,7 @@ struct RecentsView: View {
                 if !event.isCall { Text(Self.timeText(event.date)).font(.listMeta).foregroundStyle(.secondary) }
             }
             .padding(.leading, 40)
-            .frame(minHeight: 44)
+            .frame(minHeight: detailRowHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
