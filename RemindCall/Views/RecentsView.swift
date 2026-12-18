@@ -240,11 +240,11 @@ struct RecentsView: View {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 10) {
                     if let number { Text(number).monospacedDigit().fixedSize() }
-                    birthLine(badge)
+                    birthLine(badge, icon: contact.birthdayIcon)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     if let number { Text(number).monospacedDigit() }
-                    birthLine(badge)
+                    birthLine(badge, icon: contact.birthdayIcon)
                 }
             }
             .font(.listMeta)
@@ -253,9 +253,12 @@ struct RecentsView: View {
     }
 
     @ViewBuilder
-    private func birthLine(_ badge: (text: String, urgent: Bool)?) -> some View {
+    private func birthLine(_ badge: (text: String, urgent: Bool)?, icon: String?) -> some View {
         if let badge {
-            Text(badge.text).foregroundStyle(badge.urgent ? .orange : .secondary).fixedSize()
+            HStack(spacing: 4) {
+                if let icon { ZodiacCircle(icon: icon) }
+                Text(badge.text).foregroundStyle(badge.urgent ? .orange : .secondary)
+            }.fixedSize()
         }
     }
 

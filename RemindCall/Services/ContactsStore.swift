@@ -28,12 +28,15 @@ struct ContactInfo: Identifiable, Hashable {
         return Color(hue: Double(hue) / 360, saturation: 0.55, brightness: 0.55)
     }
 
+    /// 띠(출생 연도 필요) 또는 별자리 아이콘
+    var birthdayIcon: String? {
+        SajuSetting.shared.isOn ? BirthInfo(birthday)?.animal : StarSign(birthday)?.symbol
+    }
+
     /// 생일 표시 규칙(모든 화면 공통): 오늘 / 30일 이내 D-day / 그 밖에는 날짜
     var birthdayBadge: (text: String, urgent: Bool)? {
         guard let next = nextBirthday else { return nil }
-        // 띠(출생 연도 필요) 또는 별자리 아이콘을 앞에 붙인다.
-        let icon = SajuSetting.shared.isOn ? BirthInfo(birthday)?.animal : StarSign(birthday)?.symbol
-        let animal = icon.map { $0 + " " } ?? ""
+        let animal = "" // 띠·별자리 아이콘은 birthdayIcon으로 따로 그린다.
         if next.days == 0 { return (animal + L("오늘"), true) }
         if next.days <= 30 { return (animal + "D-\(next.days)", next.days <= 7) }
         // 출생 연도가 있으면 "1953.5.9"처럼 간결하게 연도까지 보여 준다.
@@ -156,5 +159,17 @@ final class ContactsStore {
             ))
         }
         return result
+    }
+}
+
+/// 십이지·별자리 아이콘을 원으로 감싼 작은 배지
+struct ZodiacCircle: View {
+    let icon: String
+    var body: some View {
+        Text(icon)
+            .font(.system(size: 14))
+            .frame(width: 24, height: 24)
+            .background(Circle().fill(Color.secondary.opacity(0.18)))
+            .accessibilityHidden(true)
     }
 }

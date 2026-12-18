@@ -268,9 +268,12 @@ struct FavoriteCard: View {
         switch field {
         case .birthday:
             if let badge = contact.birthdayBadge {
-                Text(badge.text)
-                    .font(.listMeta.weight(.semibold))
-                    .foregroundStyle(badge.urgent ? .orange : .secondary)
+                HStack(spacing: 4) {
+                    if let icon = contact.birthdayIcon { ZodiacCircle(icon: icon) }
+                    Text(badge.text)
+                        .font(.listMeta.weight(.semibold))
+                        .foregroundStyle(badge.urgent ? .orange : .secondary)
+                }
             }
         case .company:
             if !contact.company.isEmpty {

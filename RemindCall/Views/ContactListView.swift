@@ -302,17 +302,23 @@ struct ContactRow: View {
                     Text(text).font(.listBody).foregroundStyle(.secondary).lineLimit(1)
                 }
                 if birthdayInline, let badge = contact.birthdayBadge {
-                    Text(badge.text)
-                        .font(.listMeta.weight(.semibold))
-                        .foregroundStyle(badge.urgent ? .orange : .secondary)
-                        .fixedSize()
+                    HStack(spacing: 4) {
+                        if let icon = contact.birthdayIcon { ZodiacCircle(icon: icon) }
+                        Text(badge.text)
+                            .font(.listMeta.weight(.semibold))
+                            .foregroundStyle(badge.urgent ? .orange : .secondary)
+                    }
+                    .fixedSize()
                 }
             }
         case .birthday:
             if let badge = contact.birthdayBadge {
-                Text(badge.text)
-                    .font(.listMeta.weight(.semibold))
-                    .foregroundStyle(badge.urgent ? .orange : .secondary)
+                HStack(spacing: 4) {
+                    if let icon = contact.birthdayIcon { ZodiacCircle(icon: icon) }
+                    Text(badge.text)
+                        .font(.listMeta.weight(.semibold))
+                        .foregroundStyle(badge.urgent ? .orange : .secondary)
+                }
             }
         case .last:
             if let lastDate {
