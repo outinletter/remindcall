@@ -239,7 +239,7 @@ struct FavoriteCard: View {
                         }
                     }
                 }
-                ForEach(fields.filter { $0 != .birthday && $0 != .tags }) { field in
+                ForEach(fields.filter { $0 != .birthday && $0 != .tags && $0 != .last }) { field in
                     fieldView(field)
                 }
                 if fields.contains(.tags), largeText { fieldView(.tags) }
@@ -258,6 +258,12 @@ struct FavoriteCard: View {
             Text(contact.name).font(.listName).foregroundStyle(.primary).lineLimit(1)
             if withTags, fields.contains(.tags) { fieldView(.tags).fixedSize() }
             if fields.contains(.birthday) { fieldView(.birthday).fixedSize() }
+            // 최근 연락 시점은 최근 페이지처럼 이름 줄 오른쪽에 둔다.
+            if fields.contains(.last), let lastDate {
+                Spacer(minLength: 8)
+                Text(lastDate.formatted(.relative(presentation: .named).locale(LanguageManager.shared.locale)))
+                    .font(.listMeta).foregroundStyle(.secondary).fixedSize()
+            }
         }
     }
 
