@@ -41,7 +41,7 @@ struct RecentsView: View {
     private var groups: [ContactGroup] {
         let callEvents = filter == .notes ? [] : calls.map {
             Event(id: "c-\(String(describing: $0.persistentModelID))", key: $0.phoneKey,
-                  date: $0.calledAt, isCall: true, text: "", call: $0, note: nil)
+                  date: $0.calledAt, isCall: true, text: $0.calledAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: LanguageManager.shared.locale)), call: $0, note: nil)
         }
         let noteEvents = filter == .calls ? [] : notes.map {
             Event(id: "n-\(String(describing: $0.persistentModelID))", key: $0.phoneKey,
@@ -185,7 +185,7 @@ struct RecentsView: View {
                                 .fixedSize()
                         }
                         .foregroundStyle(.primary)
-                        if !preview.text.isEmpty { Text(preview.text).font(.listBody).foregroundStyle(.secondary).lineLimit(1) }
+                        if !preview.isCall { Text(preview.text).font(.listBody).foregroundStyle(.secondary).lineLimit(1) }
                         if let contact { infoLine(contact) }
                     }
                 }
@@ -261,7 +261,7 @@ struct RecentsView: View {
                     .foregroundStyle(event.isCall ? .green : .yellow)
                 if !event.text.isEmpty { Text(event.text).font(.listBody).foregroundStyle(.secondary).lineLimit(2) }
                 Spacer()
-                Text(Self.timeText(event.date)).font(.listMeta).foregroundStyle(.secondary)
+                if !event.isCall { Text(Self.timeText(event.date)).font(.listMeta).foregroundStyle(.secondary) }
             }
             .padding(.leading, 40)
             .frame(minHeight: 44)
