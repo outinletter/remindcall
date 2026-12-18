@@ -192,9 +192,9 @@ struct CallCardView: View {
         let locale = LanguageManager.shared.locale
         if let next = contact.nextBirthday {
             if let b = contact.birthday, let y = b.year, y > 1900, let m = b.month, let d = b.day {
-                items.append(("🎂", "\(y).\(m).\(d)", false))
+                items.append((nil, "\(y).\(m).\(d)", false))
             } else {
-                items.append(("🎂", next.date.formatted(.dateTime.month().day().locale(locale)), false))
+                items.append((nil, next.date.formatted(.dateTime.month().day().locale(locale)), false))
             }
             if SajuSetting.shared.isOn, let info = BirthInfo(contact.birthday) {
                 items.append((info.animal, info.animalName, false))

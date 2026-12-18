@@ -219,7 +219,7 @@ struct KeypadView: View {
                                 Image(systemName: "star.fill").font(.caption).foregroundStyle(.yellow)
                             }
                             if let next = contact.nextBirthday, next.days <= 30 {
-                                Text(next.days == 0 ? "🎂 " + L("오늘") : "🎂 D-\(next.days)").font(.listMeta)
+                                Text(next.days == 0 ? L("오늘") : "D-\(next.days)").font(.listMeta)
                             }
                             Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.tertiary)
                         }

@@ -302,7 +302,7 @@ struct ContactRow: View {
                     Text(text).font(.listBody).foregroundStyle(.secondary).lineLimit(1)
                 }
                 if birthdayInline, let badge = contact.birthdayBadge {
-                    Text(badge.text.replacingOccurrences(of: "🎂 ", with: ""))
+                    Text(badge.text)
                         .font(.listMeta.weight(.semibold))
                         .foregroundStyle(badge.urgent ? .orange : .secondary)
                         .fixedSize()
@@ -310,7 +310,7 @@ struct ContactRow: View {
             }
         case .birthday:
             if let badge = contact.birthdayBadge {
-                Text(badge.text.replacingOccurrences(of: "🎂 ", with: ""))
+                Text(badge.text)
                     .font(.listMeta.weight(.semibold))
                     .foregroundStyle(badge.urgent ? .orange : .secondary)
             }

@@ -182,18 +182,6 @@ struct FavoritesView: View {
             )
         }
         .buttonStyle(.plain)
-        .overlay(alignment: .topTrailing) {
-            if !editMode.isEditing {
-            Button { onSelect(contact) } label: {
-                Image(systemName: "info.circle")
-                    .font(.title3)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel("상세 보기")
-            }
-        }
         .contactMenu(contact, isFavorite: true, swipe: true, onOpen: { onSelect(contact) })
     }
 
@@ -239,8 +227,17 @@ struct FavoriteCard: View {
                         }
                     }
                 }
+                // 열 정렬: 번호 옆에 띠·생일을 두어 행마다 같은 자리에 오게 한다.
+                if fields.contains(.birthday), !fields.contains(.number) { fieldView(.birthday) }
                 ForEach(fields.filter { $0 != .birthday && $0 != .tags && $0 != .last }) { field in
-                    fieldView(field)
+                    if field == .number {
+                        HStack(spacing: 10) {
+                            fieldView(.number).fixedSize()
+                            if fields.contains(.birthday) { fieldView(.birthday).fixedSize() }
+                        }
+                    } else {
+                        fieldView(field)
+                    }
                 }
                 if fields.contains(.tags), largeText { fieldView(.tags) }
             }
@@ -248,7 +245,7 @@ struct FavoriteCard: View {
         }
         .padding(.vertical, 8)
         .padding(.leading, 10)
-        .padding(.trailing, 44) // ⓘ 버튼 자리
+        .padding(.trailing, 12)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .contentShape(Rectangle())
     }
@@ -257,7 +254,6 @@ struct FavoriteCard: View {
         HStack(spacing: 6) {
             Text(contact.name).font(.listName).foregroundStyle(.primary).lineLimit(1).layoutPriority(1)
             if withTags, fields.contains(.tags) { fieldView(.tags).fixedSize() }
-            if fields.contains(.birthday) { fieldView(.birthday).fixedSize() }
             // 최근 연락 시점은 최근 페이지처럼 이름 줄 오른쪽에 둔다.
             if fields.contains(.last), let lastDate {
                 Spacer(minLength: 8)
@@ -272,7 +268,7 @@ struct FavoriteCard: View {
         switch field {
         case .birthday:
             if let badge = contact.birthdayBadge {
-                Text(badge.text.replacingOccurrences(of: "🎂 ", with: ""))
+                Text(badge.text)
                     .font(.listMeta.weight(.semibold))
                     .foregroundStyle(badge.urgent ? .orange : .secondary)
             }
