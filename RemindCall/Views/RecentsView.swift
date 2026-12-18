@@ -41,7 +41,7 @@ struct RecentsView: View {
     private var groups: [ContactGroup] {
         let callEvents = filter == .notes ? [] : calls.map {
             Event(id: "c-\(String(describing: $0.persistentModelID))", key: $0.phoneKey,
-                  date: $0.calledAt, isCall: true, text: L("RemindCall에서 건 통화"), call: $0, note: nil)
+                  date: $0.calledAt, isCall: true, text: "", call: $0, note: nil)
         }
         let noteEvents = filter == .calls ? [] : notes.map {
             Event(id: "n-\(String(describing: $0.persistentModelID))", key: $0.phoneKey,
@@ -185,7 +185,7 @@ struct RecentsView: View {
                                 .fixedSize()
                         }
                         .foregroundStyle(.primary)
-                        Text(preview.text).font(.listBody).foregroundStyle(.secondary).lineLimit(1)
+                        if !preview.text.isEmpty { Text(preview.text).font(.listBody).foregroundStyle(.secondary).lineLimit(1) }
                         if let contact { infoLine(contact) }
                     }
                 }
@@ -259,7 +259,7 @@ struct RecentsView: View {
                 Image(systemName: event.isCall ? "phone.arrow.up.right" : "note.text")
                     .font(.footnote)
                     .foregroundStyle(event.isCall ? .green : .yellow)
-                Text(event.text).font(.listBody).foregroundStyle(.secondary).lineLimit(2)
+                if !event.text.isEmpty { Text(event.text).font(.listBody).foregroundStyle(.secondary).lineLimit(2) }
                 Spacer()
                 Text(Self.timeText(event.date)).font(.listMeta).foregroundStyle(.secondary)
             }
