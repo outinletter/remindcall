@@ -2,16 +2,21 @@ import SwiftData
 import SwiftUI
 
 enum ContactSort: String, CaseIterable, Identifiable {
-    case name, recent, stale, birthday, favorites
+    case name, nameDesc, company, recent, stale, birthday, birthMonth, ageOld, ageYoung, favorites
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .name: L("이름순")
+        case .nameDesc: L("이름 역순")
+        case .company: L("회사순")
         case .recent: L("최근 연락순")
         case .stale: L("연락 오래된 순")
         case .birthday: L("생일 임박순")
+        case .birthMonth: L("생일 달력순")
+        case .ageOld: L("나이 많은 순")
+        case .ageYoung: L("나이 적은 순")
         case .favorites: L("즐겨찾기 먼저")
         }
     }
@@ -19,9 +24,14 @@ enum ContactSort: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .name: "textformat"
+        case .nameDesc: "textformat.abc"
+        case .company: "building.2"
         case .recent: "clock"
         case .stale: "hourglass"
         case .birthday: "gift"
+        case .birthMonth: "calendar"
+        case .ageOld: "person.badge.clock"
+        case .ageYoung: "figure.child"
         case .favorites: "star"
         }
     }
@@ -67,6 +77,31 @@ struct ContactListView: View {
         switch sort {
         case .name:
             return base
+        case .nameDesc:
+            return base.reversed()
+        case .company:
+            let withCompany = base.filter { !$0.company.isEmpty }
+                .sorted {
+                    let order = $0.company.localizedStandardCompare($1.company)
+                    return order == .orderedSame ? $0.name.localizedStandardCompare($1.name) == .orderedAscending : order == .orderedAscending
+                }
+            return withCompany + base.filter { $0.company.isEmpty }
+        case .birthMonth:
+            let dated = base.compactMap { c -> (ContactInfo, Int)? in
+                guard let m = c.birthday?.month, let d = c.birthday?.day else { return nil }
+                return (c, m * 100 + d)
+            }
+            let ids = Set(dated.map(\.0.id))
+            return dated.sorted { $0.1 < $1.1 }.map(\.0) + base.filter { !ids.contains($0.id) }
+        case .ageOld, .ageYoung:
+            let aged = base.compactMap { c -> (ContactInfo, DateComponents)? in
+                guard let b = c.birthday, let y = b.year, y > 1900, b.month != nil, b.day != nil else { return nil }
+                return (c, b)
+            }
+            let key: (DateComponents) -> Int = { ($0.year ?? 0) * 10000 + ($0.month ?? 0) * 100 + ($0.day ?? 0) }
+            let ids = Set(aged.map(\.0.id))
+            let ordered = aged.sorted { sort == .ageOld ? key($0.1) < key($1.1) : key($0.1) > key($1.1) }.map(\.0)
+            return ordered + base.filter { !ids.contains($0.id) }
         case .recent, .stale:
             let last = lastByKey
             func date(_ c: ContactInfo) -> Date? { c.allKeys.compactMap { last[$0] }.max() }
