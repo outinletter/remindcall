@@ -36,6 +36,10 @@ struct ContactInfo: Identifiable, Hashable {
         let animal = icon.map { $0 + " " } ?? ""
         if next.days == 0 { return (animal + "🎂 " + L("오늘"), true) }
         if next.days <= 30 { return (animal + "🎂 D-\(next.days)", next.days <= 7) }
+        // 출생 연도가 있으면 "1953.5.9"처럼 간결하게 연도까지 보여 준다.
+        if let birth = birthday, let year = birth.year, year > 1900, let month = birth.month, let day = birth.day {
+            return (animal + "🎂 \(year).\(month).\(day)", false)
+        }
         return (animal + "🎂 " + next.date.formatted(.dateTime.month().day().locale(LanguageManager.shared.locale)), false)
     }
 
