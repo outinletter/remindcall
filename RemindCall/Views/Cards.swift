@@ -76,7 +76,11 @@ struct BirthInfoCard: View {
                     .background(Color.green.opacity(0.18), in: Circle())
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(info.dateText(locale) + (lunar.map { " (\($0.text))" } ?? "")).font(.headline)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(info.shortDateText(locale)).font(.headline)
+                        if let lunar { Text(lunar.text).font(.subheadline).foregroundStyle(.secondary) }
+                    }
+                    .lineLimit(1).minimumScaleFactor(0.7)
                     Text(info.animalName + " · " + L("일간 \(BirthInfo.elements[info.day.stemElement])"))
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
@@ -139,7 +143,11 @@ struct StarSignCard: View {
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     if let info {
-                        Text(info.dateText(LanguageManager.shared.locale) + (lunar.map { " (\($0.text))" } ?? "")).font(.headline)
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(info.shortDateText(LanguageManager.shared.locale)).font(.headline)
+                            if let lunar { Text(lunar.text).font(.subheadline).foregroundStyle(.secondary) }
+                        }
+                        .lineLimit(1).minimumScaleFactor(0.7)
                         Text(sign.name).font(.subheadline).foregroundStyle(.secondary)
                     } else {
                         Text(sign.name).font(.headline)

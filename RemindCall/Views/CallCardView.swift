@@ -57,9 +57,10 @@ struct CallCardView: View {
                 .ignoresSafeArea()
 
             VStack(spacing: 0) {
-                header
                 ScrollViewReader { scroller in
                 ScrollView {
+                    VStack(spacing: 0) {
+                    header
                     VStack(spacing: 14) {
                         PhoneCard(phones: contact.phones, onCall: call)
                         if SajuSetting.shared.isOn {
@@ -76,6 +77,7 @@ struct CallCardView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 12)
                     .padding(.bottom, 44)
+                    }
                     .background(GeometryReader { proxy in
                         Color.clear.preference(key: ScrollOffsetKey.self,
                                                value: proxy.frame(in: .named("cardScroll")).minY)
@@ -92,6 +94,36 @@ struct CallCardView: View {
                 }
                 // 입력 중에는 키보드 위 공간을 메모에 쓴다.
                 if !memoFocused { actionBar }
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            // 아래로 끌어 닫기와 같은 방향을 알려 주는 표준 닫기 버튼
+            Button { dismiss() } label: {
+                Image(systemName: "chevron.down")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(Color.primary.opacity(0.8))
+                    .padding(16)
+            }
+            .accessibilityLabel("닫기")
+        }
+        .overlay(alignment: .topTrailing) {
+            HStack(spacing: 0) {
+            ShareLink(item: ([contact.name] + contact.phones.map(\.number)).joined(separator: "\n")) {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.title3)
+                    .foregroundStyle(Color.primary.opacity(0.8))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .padding(.vertical, 7)
+            .accessibilityLabel("공유")
+            Button(action: toggleFavorite) {
+                Image(systemName: isFavorite ? "star.fill" : "star")
+                    .font(.title2)
+                    .foregroundStyle(isFavorite ? .yellow : Color.primary.opacity(0.8))
+                    .padding(16)
+            }
+            .accessibilityLabel(isFavorite ? L("즐겨찾기에서 제거") : L("즐겨찾기에 추가"))
             }
         }
         .offset(dragOffset)
@@ -192,36 +224,6 @@ struct CallCardView: View {
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 24)
         .padding(.bottom, 8)
-        .overlay(alignment: .topLeading) {
-            // 아래로 끌어 닫기와 같은 방향을 알려 주는 표준 닫기 버튼
-            Button { dismiss() } label: {
-                Image(systemName: "chevron.down")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(Color.primary.opacity(0.8))
-                    .padding(16)
-            }
-            .accessibilityLabel("닫기")
-        }
-        .overlay(alignment: .topTrailing) {
-            HStack(spacing: 0) {
-            ShareLink(item: ([contact.name] + contact.phones.map(\.number)).joined(separator: "\n")) {
-                Image(systemName: "square.and.arrow.up")
-                    .font(.title3)
-                    .foregroundStyle(Color.primary.opacity(0.8))
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .padding(.vertical, 7)
-            .accessibilityLabel("공유")
-            Button(action: toggleFavorite) {
-                Image(systemName: isFavorite ? "star.fill" : "star")
-                    .font(.title2)
-                    .foregroundStyle(isFavorite ? .yellow : Color.primary.opacity(0.8))
-                    .padding(16)
-            }
-            .accessibilityLabel(isFavorite ? L("즐겨찾기에서 제거") : L("즐겨찾기에 추가"))
-            }
-        }
     }
 
     private var dismissGesture: some Gesture {
@@ -247,7 +249,7 @@ struct CallCardView: View {
             }
             .onEnded { value in
                 let close = (dragMode == .horizontal && (value.translation.width > 170 || value.predictedEndTranslation.width > 450))
-                    || (dragMode == .vertical && (value.translation.height > 220 || value.predictedEndTranslation.height > 600))
+                    || (dragMode == .vertical && (value.translation.height > 300 || value.predictedEndTranslation.height > 800))
                 dragMode = .undecided
                 if close {
                     dismiss()
@@ -296,7 +298,7 @@ struct CallCardView: View {
             }
         }
         .padding(.top, 10)
-        .padding(.bottom, 14)
+        .padding(.bottom, 0)
     }
 
     /// 시스템 메시지 앱으로 넘긴다(앱은 문자를 읽거나 보내지 않는다).

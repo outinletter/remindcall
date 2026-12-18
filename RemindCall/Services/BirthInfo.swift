@@ -129,4 +129,14 @@ struct BirthInfo {
         style = style.year().month(.wide).day().weekday(.wide)
         return date.formatted(style)
     }
+
+    /// "1948.8.26 (목)" — 한 줄에 들어가도록 간략하게
+    func shortDateText(_ locale: Locale) -> String {
+        let cal = Calendar(identifier: .gregorian)
+        var gmt = cal; gmt.timeZone = .gmt
+        let c = gmt.dateComponents([.year, .month, .day], from: date)
+        var style = Date.FormatStyle(locale: locale, calendar: cal, timeZone: .gmt)
+        style = style.weekday(.abbreviated)
+        return "\(c.year ?? 0).\(c.month ?? 0).\(c.day ?? 0) (" + date.formatted(style) + ")"
+    }
 }
