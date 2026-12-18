@@ -66,36 +66,42 @@ struct BirthdayCard: View {
     let onToggleLunar: () -> Void
 
     var body: some View {
+        let locale = LanguageManager.shared.locale
         InfoCard(title: "생일", symbol: "gift") {
             if let next {
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(next.date.formatted(.dateTime.year().month().day().locale(LanguageManager.shared.locale)))
-                            .font(.title2.weight(.semibold))
-                        if let lunar {
-                            Text(lunar.text + (usesLunar ? " · " + L("음력 기준") : ""))
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(next.date.formatted(.dateTime.month().day().locale(locale)))
+                        .font(.title2.weight(.semibold))
                     if let turning = next.turning {
                         Text("\(turning)번째 생일").font(.subheadline).foregroundStyle(.secondary)
                     }
-                    Spacer()
+                    Spacer(minLength: 8)
                     Text(next.days == 0 ? L("오늘!") : "D-\(next.days)")
-                        .font(.title3.weight(.bold))
-                        .accessibilityLabel(next.days == 0 ? L("오늘이 생일이에요")
-                                            : L("생일까지 \(next.days)일"))
-                        .foregroundStyle(next.days <= 7 ? .orange : .secondary)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(next.days <= 7 ? Color.orange : Color.secondary)
+                        .padding(.horizontal, 10).padding(.vertical, 4)
+                        .background((next.days <= 7 ? Color.orange : Color.secondary).opacity(0.15), in: Capsule())
+                        .accessibilityLabel(next.days == 0 ? L("오늘이 생일이에요") : L("생일까지 \(next.days)일"))
                 }
+                Text(subtitle(next.date, locale))
+                    .font(.footnote).foregroundStyle(.secondary)
             }
             if lunar != nil {
-                Toggle(isOn: Binding(get: { usesLunar }, set: { _ in onToggleLunar() })) {
-                    Label("음력 생일로 보기", systemImage: "moon.stars").font(.subheadline)
+                Picker("생일 기준", selection: Binding(get: { usesLunar }, set: { if $0 != usesLunar { onToggleLunar() } })) {
+                    Text("양력").tag(false)
+                    Text("음력").tag(true)
                 }
+                .pickerStyle(.segmented)
                 .frame(minHeight: 44)
                 .accessibilityHint(L("양력 생일을 음력으로 환산한 날짜를 생일로 씁니다. 윤달은 자동으로 처리됩니다."))
             }
         }
+    }
+
+    private func subtitle(_ date: Date, _ locale: Locale) -> String {
+        var parts = [date.formatted(.dateTime.year().month().day().weekday(.wide).locale(locale))]
+        if let lunar { parts.append(lunar.text) }
+        return parts.joined(separator: " · ")
     }
 }
 
@@ -103,18 +109,25 @@ struct BirthdayCard: View {
 struct BirthInfoCard: View {
     let info: BirthInfo
 
+    private static let elementColors: [Color] = [.green, .orange, .brown, .gray, .blue]
+
     var body: some View {
         let locale = LanguageManager.shared.locale
         InfoCard(title: "생년월일 · 명리", symbol: "sparkles") {
             HStack(spacing: 12) {
-                Text(verbatim: info.animal).font(.largeTitle).accessibilityHidden(true)
+                Text(verbatim: String(info.year.hanja.suffix(1)))
+                    .font(.title3.weight(.semibold))
+                    .frame(width: 44, height: 44)
+                    .background(Color.green.opacity(0.18), in: Circle())
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(info.dateText(locale)).font(.headline)
-                    Text(info.animalName).font(.subheadline).foregroundStyle(.secondary)
+                    Text(info.animalName + " · " + L("일간 \(BirthInfo.elements[info.day.stemElement])"))
+                        .font(.subheadline).foregroundStyle(.secondary)
                 }
             }
             .accessibilityElement(children: .combine)
-            HStack(alignment: .top) {
+            HStack(spacing: 8) {
                 ForEach(Array(zip([L("년주"), L("월주"), L("일주")], info.pillars).enumerated()), id: \.offset) { _, item in
                     VStack(spacing: 2) {
                         Text(item.0).font(.caption).foregroundStyle(.secondary)
@@ -124,19 +137,34 @@ struct BirthInfoCard: View {
                         }
                     }
                     .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .accessibilityElement(children: .combine)
                 }
             }
-            Text(L("일간 \(BirthInfo.elements[info.day.stemElement]) · 오행 \(elementSummary)"))
-                .font(.subheadline)
+            VStack(spacing: 6) {
+                ForEach(0..<5, id: \.self) { i in
+                    HStack(spacing: 8) {
+                        Text(verbatim: BirthInfo.elements[i]).font(.footnote).frame(width: 18)
+                        GeometryReader { proxy in
+                            Capsule().fill(Color.primary.opacity(0.08))
+                                .overlay(alignment: .leading) {
+                                    Capsule().fill(Self.elementColors[i])
+                                        .frame(width: proxy.size.width * CGFloat(min(info.elementCounts[i], 4)) / 4)
+                                }
+                        }
+                        .frame(height: 6)
+                        Text("\(info.elementCounts[i])").font(.footnote.monospacedDigit())
+                            .foregroundStyle(.secondary).frame(width: 14, alignment: .trailing)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(L("오행") + " " + BirthInfo.elements[i] + " \(info.elementCounts[i])")
+                }
+            }
             Text("양력·입춘 기준. 태어난 시각(시주)은 제외한 참고용 정보입니다.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
-    }
-
-    private var elementSummary: String {
-        zip(BirthInfo.elements, info.elementCounts).map { "\($0)\($1)" }.joined(separator: " ")
     }
 }
 

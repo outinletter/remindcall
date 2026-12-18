@@ -87,7 +87,7 @@ struct CallCardView: View {
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 12)
-                    .padding(.bottom, 28)
+                    .padding(.bottom, 44)
                     .background(GeometryReader { proxy in
                         Color.clear.preference(key: ScrollOffsetKey.self,
                                                value: proxy.frame(in: .named("cardScroll")).minY)
