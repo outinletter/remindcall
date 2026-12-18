@@ -42,6 +42,8 @@ struct BirthInfo {
     let year: Pillar
     let month: Pillar
     let day: Pillar
+    /// 태어난 날에 절기(12절)가 바뀐다. 시각을 모르면 월·년 기둥이 달라질 수 있다.
+    let isSolarTermDay: Bool
 
     struct Pillar {
         let stem: Int   // 천간 0...9
@@ -109,6 +111,9 @@ struct BirthInfo {
         let yearStem = (sajuYear - 4) % 10
         year = Pillar(stem: yearStem, branch: (sajuYear - 4) % 12)
         month = Pillar(stem: (yearStem * 2 + 2 + monthIndex) % 10, branch: (monthIndex + 2) % 12)
+        // 한국 시각 0시~24시 사이에 12절(황경 15°+30°n)을 지나는지 본다.
+        func termIndex(_ value: Double) -> Int { Int(((value - 15 + 360).truncatingRemainder(dividingBy: 360)) / 30) }
+        isSolarTermDay = termIndex(Self.sunLongitude(julian - 0.5)) != termIndex(Self.sunLongitude(julian + 0.5))
         let dayIndex = (Int(julian.rounded()) + 49) % 60
         day = Pillar(stem: dayIndex % 10, branch: dayIndex % 12)
     }

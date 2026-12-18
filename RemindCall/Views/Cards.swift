@@ -120,6 +120,11 @@ struct BirthInfoCard: View {
                     .accessibilityLabel(L("오행") + " " + BirthInfo.elements[i] + " \(info.elementCounts[i])")
                 }
             }
+            if info.isSolarTermDay {
+                Label("절기가 바뀌는 날에 태어났어요. 태어난 시각에 따라 월주(입춘이면 년주·띠)가 달라질 수 있습니다.", systemImage: "info.circle")
+                    .font(.footnote)
+                    .foregroundStyle(.primary)
+            }
             Text("양력·입춘 기준. 태어난 시각(시주)은 제외한 참고용 정보입니다.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
