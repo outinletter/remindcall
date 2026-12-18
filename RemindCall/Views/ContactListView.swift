@@ -197,7 +197,7 @@ struct ContactListView: View {
                 )
             }
             .contactMenu(contact, isFavorite: favorite, swipe: true)
-            .padding(.vertical, 3)
+            .padding(.vertical, 0)
         }
         return List {
             if sort == .name && query.isEmpty {
@@ -271,7 +271,7 @@ struct ContactRow: View {
     var body: some View {
         HStack(spacing: 12) {
             AvatarView(contact: contact, size: 44)
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(contact.name).font(.listName).foregroundStyle(.primary).lineLimit(1)
                         .layoutPriority(1)
