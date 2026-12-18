@@ -4910,6 +4910,28 @@
           }
         }
       }
+    },
+    "영문 이름은 성 기준": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sort Latin names by last name"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "英語名は姓で並べ替え"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "英文姓名按姓氏排序"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

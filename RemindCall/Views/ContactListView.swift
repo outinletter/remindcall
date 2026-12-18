@@ -44,6 +44,7 @@ struct ContactListView: View {
     @State private var query = ""
     @State private var showSettings = false
     @AppStorage("contactSort") private var sort: ContactSort = .name
+    @AppStorage("latinByFamily") private var latinByFamily = false
     @AppStorage("listFieldOrder") private var orderRaw = InfoField.listOrder
     @AppStorage("listFieldEnabled") private var enabledRaw = InfoField.listEnabled
     @Environment(\.openURL) private var openURL
@@ -70,9 +71,14 @@ struct ContactListView: View {
     }
 
     private var sortedContacts: [ContactInfo] {
-        let base = store.contacts
+        let keyed = store.contacts
             .filter { $0.matches(query) }
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            .map { ($0, NameSort.key($0.name, familyFirst: latinByFamily)) }
+        // 키가 같으면 ID로 가려서 새로고침마다 순서가 바뀌지 않게 한다.
+        let base = keyed.sorted {
+            let order = $0.1.localizedStandardCompare($1.1)
+            return order == .orderedSame ? $0.0.id < $1.0.id : order == .orderedAscending
+        }.map(\.0)
         switch sort {
         case .name:
             return base
@@ -148,6 +154,8 @@ struct ContactListView: View {
                                 Label(option.title, systemImage: option.symbol).tag(option)
                             }
                         }
+                        Divider()
+                        Toggle("영문 이름은 성 기준", isOn: $latinByFamily)
                     } label: {
                         Image(systemName: "arrow.up.arrow.down.circle")
                     }
@@ -203,7 +211,7 @@ struct ContactListView: View {
         return List {
             if sort == .name && query.isEmpty {
                 // 이름순일 때는 첫 글자로 묶고 오른쪽 색인 바로 이동한다.
-                ForEach(IndexGroup.make(contacts), id: \.title) { group in
+                ForEach(IndexGroup.make(contacts, familyFirst: latinByFamily), id: \.title) { group in
                     Section(group.title) {
                         ForEach(group.contacts) { row($0) }
                     }
@@ -406,16 +414,36 @@ struct AvatarView: View {
     }
 }
 
+/// 이름 정렬 키: 앞의 괄호·기호와 "The "를 건너뛰고, 원하면 영문 이름을 성 기준으로 바꾼다.
+enum NameSort {
+    static func key(_ name: String, familyFirst: Bool) -> String {
+        var s = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        s = String(s.drop(while: { !$0.isLetter && !$0.isNumber }))
+        if s.lowercased().hasPrefix("the ") { s = String(s.dropFirst(4)) }
+        guard !s.isEmpty else { return name }
+        guard familyFirst, !s.contains(","), s.unicodeScalars.allSatisfy({ $0.value < 0x250 }) else { return s }
+        var tokens = s.split(whereSeparator: { $0 == " " }).map(String.init)
+        // Jr., III, PhD 같은 뒤 호칭은 성으로 보지 않는다.
+        let suffixes: Set<String> = ["jr", "sr", "ii", "iii", "iv", "phd", "md", "esq"]
+        var tail: [String] = []
+        while tokens.count > 2, let last = tokens.last, suffixes.contains(last.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))) {
+            tail.insert(tokens.removeLast(), at: 0)
+        }
+        guard tokens.count >= 2, let family = tokens.last else { return s }
+        return ([family] + tokens.dropLast() + tail).joined(separator: " ")
+    }
+}
+
 /// 이름 첫 글자 묶음: 한글은 초성(ㄱ~ㅎ), 영문은 A~Z, 그 밖은 #
 struct IndexGroup {
     let title: String
     let contacts: [ContactInfo]
 
-    static func make(_ contacts: [ContactInfo]) -> [IndexGroup] {
+    static func make(_ contacts: [ContactInfo], familyFirst: Bool = false) -> [IndexGroup] {
         var order: [String] = []
         var groups: [String: [ContactInfo]] = [:]
         for contact in contacts {
-            let key = title(for: contact.name)
+            let key = title(for: NameSort.key(contact.name, familyFirst: familyFirst))
             if groups[key] == nil { order.append(key) }
             groups[key, default: []].append(contact)
         }
@@ -431,7 +459,9 @@ struct IndexGroup {
             let initial = initials[Int(scalar.value - 0xAC00) / 588]
             return String(merge[initial] ?? initial)
         }
-        if let ascii = first.uppercased().first, ascii.isASCII, ascii.isLetter { return String(ascii) }
+        // 악센트(É, Å 등)는 기본 글자로 묶는다.
+        let folded = String(first).folding(options: .diacriticInsensitive, locale: nil)
+        if let ascii = folded.uppercased().first, ascii.isASCII, ascii.isLetter { return String(ascii) }
         return "#"
     }
 
