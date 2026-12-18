@@ -236,17 +236,30 @@ struct TagCard: View {
 
 struct HistoryCard: View {
     let calls: [CallLog]
+    @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 26
+    private let rowSpacing: CGFloat = 6
 
     var body: some View {
         InfoCard(title: "통화 기록", symbol: "clock.arrow.circlepath") {
             if calls.isEmpty {
                 Text("기록 없음").foregroundStyle(.secondary)
             }
-            ForEach(calls.prefix(5)) { log in
-                HStack {
-                    Image(systemName: "phone.arrow.up.right").foregroundStyle(.green)
-                    Text(log.calledAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: LanguageManager.shared.locale)))
+            if !calls.isEmpty {
+                // 최근 2개만 보이고, 이전 기록은 카드 안에서 스크롤
+                ScrollView {
+                    VStack(alignment: .leading, spacing: rowSpacing) {
+                        ForEach(calls) { log in
+                            HStack {
+                                Image(systemName: "phone.arrow.up.right").foregroundStyle(.green)
+                                Text(log.calledAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: LanguageManager.shared.locale)))
+                            }
+                            .frame(minHeight: rowHeight, alignment: .leading)
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
                 }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(maxHeight: rowHeight * 2 + rowSpacing)
             }
             Text("RemindCall에서 건 통화만 기록됩니다")
                 .font(.caption2).foregroundStyle(.secondary)

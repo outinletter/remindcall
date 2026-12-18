@@ -234,11 +234,9 @@ struct CallCardView: View {
                     // 방향이 분명할 때만 닫기 동작으로 본다(대각선·스크롤 중 오작동 방지)
                     if abs(w) > abs(h) * 2 {
                         dragMode = w > 0 ? .horizontal : .ignored
-                    } else if abs(h) < abs(w) * 2 {
-                        dragMode = .ignored
                     } else {
-                        // 아래로 끌어내리기는 카드 목록이 맨 위일 때만
-                        dragMode = (h > 0 && scrollY >= -1) ? .vertical : .ignored
+                        // 세로 스크롤은 닫기 동작으로 쓰지 않는다(스크롤 중 닫힘 방지). 닫기는 오른쪽 스와이프나 ⌄ 버튼.
+                        dragMode = .ignored
                     }
                 }
                 switch dragMode {
@@ -249,7 +247,6 @@ struct CallCardView: View {
             }
             .onEnded { value in
                 let close = (dragMode == .horizontal && (value.translation.width > 170 || value.predictedEndTranslation.width > 450))
-                    || (dragMode == .vertical && (value.translation.height > 300 || value.predictedEndTranslation.height > 800))
                 dragMode = .undecided
                 if close {
                     dismiss()
