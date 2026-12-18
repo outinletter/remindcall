@@ -102,7 +102,10 @@ struct CallCardView: View {
                 Image(systemName: "chevron.down")
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(Color.primary.opacity(0.8))
-                    .padding(16)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+                    .padding(.vertical, 7)
+                    .padding(.leading, 12)
             }
             .accessibilityLabel("닫기")
         }
@@ -121,10 +124,13 @@ struct CallCardView: View {
                 Image(systemName: isFavorite ? "star.fill" : "star")
                     .font(.title2)
                     .foregroundStyle(isFavorite ? .yellow : Color.primary.opacity(0.8))
-                    .padding(16)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+                    .padding(.vertical, 7)
             }
             .accessibilityLabel(isFavorite ? L("즐겨찾기에서 제거") : L("즐겨찾기에 추가"))
             }
+            .padding(.trailing, 12)
         }
         .offset(dragOffset)
         .background(Color(.systemBackground).ignoresSafeArea())
@@ -270,7 +276,7 @@ struct CallCardView: View {
 
     private var actionBar: some View {
         HStack(spacing: 36) {
-            ActionButton(symbol: "message.fill", title: "메시지", tint: Color.primary.opacity(0.14), symbolColor: .primary) {
+            ActionButton(symbol: "message.fill", title: "메시지", tint: Color.primary.opacity(0.18), symbolColor: .primary) {
                 if contact.phones.count > 1 {
                     showMessagePicker = true
                 } else if let phone = contact.phones.first {
@@ -290,7 +296,7 @@ struct CallCardView: View {
                     }
                 }
             }
-            ActionButton(symbol: "square.and.pencil", title: "메모", tint: Color.primary.opacity(0.14), symbolColor: .primary) {
+            ActionButton(symbol: "square.and.pencil", title: "메모", tint: Color.primary.opacity(0.18), symbolColor: .primary) {
                 memoRequest += 1
             }
         }
@@ -336,7 +342,7 @@ private struct ActionButton: View {
                     .background(tint, in: Circle())
             }
             .accessibilityLabel(Text(title))
-            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(title).font(.footnote).foregroundStyle(Color.softText)
                 .accessibilityHidden(true)
         }
     }

@@ -22,3 +22,8 @@ extension Color {
     /// 흰 아이콘을 얹어도 대비가 충분한 통화 초록
     static let callGreen = Color(red: 0.11, green: 0.58, blue: 0.24)
 }
+
+extension Color {
+    /// 연한 카드 위에서도 읽히는 보조 글자색(.secondary보다 진함)
+    static let softText = Color.primary.opacity(0.68)
+}

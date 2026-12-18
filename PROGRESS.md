@@ -27,6 +27,7 @@
 - 버전·빌드 번호는 pbxproj가 아니라 archive 때 `MARKETING_VERSION=`·`CURRENT_PROJECT_VERSION=` 인자로 준다.
 
 ## 최근 변경
+- 2026-12-19 — 상세 화면 HIG 6건: 카드 보조 글씨 Color.softText·크기↑, 오행 라벨 subheadline, 하단 버튼 라벨·배경 진하게, 상단 버튼 44pt·좌우 여백 대칭 / 빌드 통과·미설치
 - 2026-12-19 — 사주 계산 대조(KASI 24절기 API 1920~2028, 39,804일 중 불일치 3일=절기 정오 5분 내) → 근사식 유지. 절기일 출생 안내 추가(BirthInfo.isSolarTermDay, 사주 카드 안내문) / 빌드 통과·미설치
 - 2026-12-18 — 스크린샷 HIG 검토 5건: AccentColor 라이트 진한 초록(0,0.5,0.2)/다크 기존색, 최근 펼침 화살표 plain, 숫자 이름 서식(displayName), 정렬 메뉴 아이콘 arrow.down/up, 최근 행 최소 높이 62 / 빌드 통과·미설치
 - 2026-12-18 — 디자인 검수 5건: 주의색 Color.urgent(글자 대비), 통화 초록 Color.callGreen 통일, 상세 버튼 아이콘 Dynamic Type, 번호 서식(phone.display) 전면 적용, 띠 칩 중복 키 수정 / 지원 링크를 문의 메일(mailto)로 교체 / 앱 안 언어 선택 유지 / 설치함

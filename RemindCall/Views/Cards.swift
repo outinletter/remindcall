@@ -35,7 +35,7 @@ struct PhoneCard: View {
                             Text(phone.display)
                                 .font(.system(.title2, design: .rounded, weight: .semibold))
                                 .monospacedDigit()
-                            Text(phone.label).font(.caption).foregroundStyle(.secondary)
+                            Text(phone.label).font(.footnote).foregroundStyle(Color.softText)
                         }
                         Spacer()
                         Image(systemName: "phone.circle.fill")
@@ -78,21 +78,21 @@ struct BirthInfoCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(info.shortDateText(locale)).font(.headline)
-                        if let lunar { Text(lunar.text).font(.subheadline).foregroundStyle(.secondary) }
+                        if let lunar { Text(lunar.text).font(.subheadline).foregroundStyle(Color.softText) }
                     }
                     .lineLimit(1).minimumScaleFactor(0.7)
                     Text(info.animalName + " · " + L("일간 \(BirthInfo.elements[info.day.stemElement])"))
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.subheadline).foregroundStyle(Color.softText)
                 }
             }
             .accessibilityElement(children: .combine)
             HStack(spacing: 8) {
                 ForEach(Array(zip([L("년주"), L("월주"), L("일주")], info.pillars).enumerated()), id: \.offset) { _, item in
                     VStack(spacing: 2) {
-                        Text(item.0).font(.caption).foregroundStyle(.secondary)
+                        Text(item.0).font(.footnote).foregroundStyle(Color.softText)
                         Text(verbatim: item.1.hanja).font(.title2.weight(.semibold))
                         if let reading = item.1.reading(for: locale) {
-                            Text(verbatim: reading).font(.caption).foregroundStyle(.secondary)
+                            Text(verbatim: reading).font(.footnote).foregroundStyle(Color.softText)
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -104,7 +104,7 @@ struct BirthInfoCard: View {
             VStack(spacing: 6) {
                 ForEach(0..<5, id: \.self) { i in
                     HStack(spacing: 8) {
-                        Text(verbatim: BirthInfo.elements[i]).font(.footnote).frame(minWidth: 18)
+                        Text(verbatim: BirthInfo.elements[i]).font(.subheadline).frame(minWidth: 22)
                         GeometryReader { proxy in
                             Capsule().fill(Color.primary.opacity(0.08))
                                 .overlay(alignment: .leading) {
@@ -113,8 +113,8 @@ struct BirthInfoCard: View {
                                 }
                         }
                         .frame(height: 6)
-                        Text("\(info.elementCounts[i])").font(.footnote.monospacedDigit())
-                            .foregroundStyle(.secondary).frame(width: 14, alignment: .trailing)
+                        Text("\(info.elementCounts[i])").font(.subheadline.monospacedDigit())
+                            .foregroundStyle(Color.softText).frame(width: 18, alignment: .trailing)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel(L("오행") + " " + BirthInfo.elements[i] + " \(info.elementCounts[i])")
@@ -126,8 +126,8 @@ struct BirthInfoCard: View {
                     .foregroundStyle(.primary)
             }
             Text("양력·입춘 기준. 태어난 시각(시주)은 제외한 참고용 정보입니다.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.footnote)
+                .foregroundStyle(Color.softText)
         }
     }
 }
