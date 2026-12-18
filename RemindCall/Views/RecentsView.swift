@@ -82,15 +82,21 @@ struct RecentsView: View {
                                 }
                             }
                         }
-                        VStack(alignment: .leading, spacing: 4) {
-                        Text("시스템 전화 앱의 통화 기록은 iOS 정책상 볼 수 없어, RemindCall에서 건 통화만 표시됩니다.")
-                        Text("부재중 전화는 전화 앱에서 확인하세요.")
-                        }
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .listRowSeparator(.hidden)
                     }
                     .listStyle(.plain)
+                    // 안내 문구는 목록 길이와 상관없이 하단에 고정
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("시스템 전화 앱의 통화 기록은 iOS 정책상 볼 수 없어, RemindCall에서 건 통화만 표시됩니다.")
+                            Text("부재중 전화는 전화 앱에서 확인하세요.")
+                        }
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .background(.bar)
+                    }
                 }
             }
             .navigationTitle("최근")
