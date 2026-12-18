@@ -176,11 +176,17 @@ struct StarSignCard: View {
     var body: some View {
         InfoCard(title: "별자리", symbol: "sparkles") {
             HStack(spacing: 12) {
-                Text(verbatim: sign.symbol).font(.largeTitle).accessibilityHidden(true)
+                Text(verbatim: sign.symbol)
+                    .font(.title2)
+                    .frame(width: 44, height: 44)
+                    .background(Color.indigo.opacity(0.15), in: Circle())
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(sign.name).font(.headline)
                     if let info {
-                        Text(info.dateText(LanguageManager.shared.locale)).font(.subheadline).foregroundStyle(.secondary)
+                        Text(info.dateText(LanguageManager.shared.locale)).font(.headline)
+                        Text(sign.name).font(.subheadline).foregroundStyle(.secondary)
+                    } else {
+                        Text(sign.name).font(.headline)
                     }
                 }
             }
