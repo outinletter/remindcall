@@ -66,7 +66,6 @@ struct RecentsView: View {
                     List(selection: $selection) {
                         ForEach(groups) { group in
                             groupRow(group)
-                                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 8))
                                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                     Button("삭제", role: .destructive) {
                                         if group.events.count > 1 { pendingDelete = group }
@@ -178,7 +177,7 @@ struct RecentsView: View {
             } label: {
                 HStack(spacing: 12) {
                     if let contact {
-                        AvatarView(contact: contact, size: 40)
+                        AvatarView(contact: contact, size: 44)
                             .overlay(alignment: .bottomTrailing) {
                                 Image(systemName: group.latest.isCall ? "phone.arrow.up.right.circle.fill" : "note.text")
                                     .font(.caption2)
@@ -190,9 +189,9 @@ struct RecentsView: View {
                     } else {
                         Image(systemName: group.latest.isCall ? "phone.arrow.up.right" : "note.text")
                             .foregroundStyle(group.latest.isCall ? .green : .yellow)
-                            .frame(width: 40)
+                            .frame(width: 44)
                     }
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 3) {
                         // 시각은 이름 줄에 두어 아랫줄들이 행 너비를 다 쓰게 한다.
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
                             Text(contact?.name ?? group.latest.key).font(.listName).lineLimit(1)
@@ -244,15 +243,14 @@ struct RecentsView: View {
             // 한 줄에 다 안 들어가면(큰 글자 크기) 번호 아래로 내린다. 번호는 자르지 않는다.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 10) {
-                    if let number { Text(number).monospacedDigit().fixedSize() }
+                    if let number { Text(number).font(.listBody).monospacedDigit().fixedSize() }
                     birthLine(badge, icon: contact.birthdayIcon)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    if let number { Text(number).monospacedDigit() }
+                    if let number { Text(number).font(.listBody).monospacedDigit() }
                     birthLine(badge, icon: contact.birthdayIcon)
                 }
             }
-            .font(.listMeta)
             .foregroundStyle(.secondary)
         }
     }
@@ -262,7 +260,7 @@ struct RecentsView: View {
         if let badge {
             HStack(spacing: 4) {
                 if let icon { ZodiacCircle(icon: icon) }
-                Text(badge.text).foregroundStyle(badge.urgent ? .orange : .secondary)
+                Text(badge.text).font(.listMeta.weight(.semibold)).foregroundStyle(badge.urgent ? .orange : .secondary)
             }.fixedSize()
         }
     }
@@ -281,7 +279,7 @@ struct RecentsView: View {
                 Spacer()
                 if !event.isCall { Text(Self.timeText(event.date)).font(.listMeta).foregroundStyle(.secondary) }
             }
-            .padding(.leading, 40)
+            .padding(.leading, 56)
             .frame(minHeight: detailRowHeight)
             .contentShape(Rectangle())
         }
