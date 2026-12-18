@@ -128,7 +128,7 @@ struct KeypadView: View {
                         .font(.system(size: keySize * 0.46))
                         .foregroundStyle(.white)
                         .frame(width: keySize, height: keySize)
-                        .background(Color(red: 0.2, green: 0.78, blue: 0.35), in: Circle())
+                        .background(Color(red: 0.11, green: 0.58, blue: 0.24), in: Circle())
                 }
                 .buttonStyle(KeyPressStyle())
                 .accessibilityLabel("전화")
@@ -149,6 +149,7 @@ struct KeypadView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Self.spoken(key))
                 .accessibilityAddTraits(.isButton)
+                .accessibilityHint(Text("길게 누르면 + 가 입력됩니다"))
                 .accessibilityAction { number.append("0") }
                 .accessibilityAction(named: Text(verbatim: "+")) { number.append("+") }
         } else {

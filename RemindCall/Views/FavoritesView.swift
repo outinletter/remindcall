@@ -66,6 +66,13 @@ struct FavoritesView: View {
                 favoriteRows
                 unmatchedList
                     .listRowSeparator(.hidden)
+                if !favoriteContacts.isEmpty, !editMode.isEditing {
+                    Text("누르면 전화, 길게 누르면 상세 보기·메뉴")
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                }
             }
             .listStyle(.plain)
             .navigationTitle("즐겨찾기")
@@ -182,6 +189,7 @@ struct FavoritesView: View {
             )
         }
         .buttonStyle(.plain)
+        .accessibilityAction(named: Text("상세 보기")) { onSelect(contact) }
         .contactMenu(contact, isFavorite: true, swipe: true, onOpen: { onSelect(contact) })
     }
 
@@ -247,6 +255,7 @@ struct FavoriteCard: View {
         .padding(.leading, 10)
         .padding(.trailing, 12)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5))
         .contentShape(Rectangle())
     }
 
@@ -258,7 +267,7 @@ struct FavoriteCard: View {
             if fields.contains(.last), let lastDate {
                 Spacer(minLength: 8)
                 Text(lastDate.formatted(.relative(presentation: .named).locale(LanguageManager.shared.locale)))
-                    .font(.listMeta).foregroundStyle(.secondary).fixedSize()
+                    .font(.listBody).foregroundStyle(.secondary).fixedSize()
             }
         }
     }

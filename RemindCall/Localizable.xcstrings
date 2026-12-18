@@ -4844,6 +4844,50 @@
           }
         }
       }
+    },
+    "길게 누르면 + 가 입력됩니다": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch and hold to enter +"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "長押しで + を入力します"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "长按可输入 +"
+          }
+        }
+      }
+    },
+    "누르면 전화, 길게 누르면 상세 보기·메뉴": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to call · Touch and hold for details and menu"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タップで発信 · 長押しで詳細とメニュー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点按拨号 · 长按查看详情和菜单"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

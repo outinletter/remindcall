@@ -204,6 +204,7 @@ struct MemoCard: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { focused.wrappedValue = true }
+        .accessibilityAction(named: Text("메모 입력")) { focused.wrappedValue = true }
     }
 }
 
