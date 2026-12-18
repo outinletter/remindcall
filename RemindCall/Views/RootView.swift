@@ -16,6 +16,7 @@ struct RootView: View {
     @Query private var labels: [NumberLabel]
 
     @AppStorage("bdayEnabled") private var bdayEnabled = false
+    @State private var showTempStore = false
     @AppStorage("bdayHour") private var bdayHour = 9
     @AppStorage("bdayMinute") private var bdayMinute = 0
     @AppStorage("bdayAlert") private var bdayAlert = 0
@@ -65,6 +66,12 @@ struct RootView: View {
             SettingsView()
                 .tabItem { Label("설정", systemImage: "gearshape.fill") }
                 .tag(Tab.settings)
+        }
+        .onAppear { showTempStore = Store.isTemporary }
+        .alert("저장소를 열 수 없습니다", isPresented: $showTempStore) {
+            Button("확인", role: .cancel) {}
+        } message: {
+            Text("임시로 실행 중이라 앱을 종료하면 즐겨찾기·메모·통화 기록이 사라집니다. 기기를 다시 시작한 뒤에도 같으면 앱을 다시 설치해 주세요.")
         }
         .task {
             if !Demo.isOn { Store.normalizeKeys(context) }

@@ -186,6 +186,7 @@ struct SettingsView: View {
     }
 
     private var cloudText: String {
+        if Store.isTemporary { return L("임시 저장 중 (종료하면 사라짐)") }
         if Store.isLocalOnly { return L("이 기기에만 저장 중") }
         switch cloudStatus {
         case .available: return L("사용 가능")

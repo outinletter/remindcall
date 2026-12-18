@@ -70,8 +70,7 @@ enum Demo {
     }
 
     @MainActor static func makeContainer(schema: Schema) -> ModelContainer {
-        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
-        let container = try! ModelContainer(for: schema, configurations: config)
+        let container = Store.memoryContainer(schema: schema)
         seed(container.mainContext)
         return container
     }

@@ -76,6 +76,8 @@ enum Store {
     @MainActor static var shared: ModelContainer?
     /// iCloud 저장소를 열지 못해 이 기기에만 저장 중인지
     @MainActor static var isLocalOnly = false
+    /// 저장소를 열지 못해 임시(메모리) 저장소로 실행 중이면 true. 앱을 종료하면 기록이 사라진다.
+    @MainActor static var isTemporary = false
 
     /// 예전 규칙으로 저장된 번호 키를 현재 규칙으로 맞춘다. 연락처 ID를 키로 쓴 항목은 건드리지 않는다.
     @MainActor static func normalizeKeys(_ context: ModelContext) {
@@ -104,6 +106,22 @@ enum Store {
         }
         isLocalOnly = true
         let local = ModelConfiguration(schema: schema, cloudKitDatabase: .none)
-        return try! ModelContainer(for: schema, configurations: local)
+        if let container = try? ModelContainer(for: schema, configurations: local) {
+            return container
+        }
+        // 기기 저장소가 손상된 경우에도 앱이 종료되지 않도록 임시 저장소로 연다.
+        isTemporary = true
+        return memoryContainer(schema: schema)
+    }
+
+    /// 디스크를 쓰지 않는 저장소. 데모 모드와 저장소 복구 실패 시에 쓴다.
+    @MainActor static func memoryContainer(schema: Schema) -> ModelContainer {
+        let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        do {
+            return try ModelContainer(for: schema, configurations: config)
+        } catch {
+            // 메모리 저장소는 실패할 수 없다. 여기에 오면 스키마 정의 자체가 잘못된 것이다.
+            fatalError("메모리 저장소를 만들 수 없습니다: \(error)")
+        }
     }
 }
