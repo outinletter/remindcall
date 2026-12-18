@@ -2,9 +2,29 @@ import Contacts
 import Observation
 import SwiftUI
 
+/// 국내 번호에 하이픈을 넣어 보여 준다. +·*·#가 있으면 입력 그대로 둔다.
+enum PhoneDisplay {
+    static func format(_ raw: String) -> String {
+        guard raw.allSatisfy(\.isNumber), raw.count > 3, raw.count <= 11 else { return raw }
+        let head: Int
+        if raw.hasPrefix("02") { head = 2 }
+        else if raw.hasPrefix("0") { head = 3 }
+        else if raw.hasPrefix("1"), raw.count <= 8 { head = 4 }
+        else { return raw }
+        guard raw.count > head else { return raw }
+        let first = String(raw.prefix(head))
+        let rest = String(raw.dropFirst(head))
+        if head == 4 || rest.count <= 4 { return "\(first)-\(rest)" }
+        if rest.count > 8 { return raw }
+        let middle = rest.count == 8 ? 4 : 3
+        return "\(first)-\(rest.prefix(middle))-\(rest.dropFirst(middle))"
+    }
+}
+
 struct PhoneEntry: Hashable {
     let label: String
     let number: String
+    var display: String { PhoneDisplay.format(number) }
     var key: String { PhoneKey.make(number) }
 }
 
@@ -25,7 +45,17 @@ struct ContactInfo: Identifiable, Hashable {
 
     var tint: Color {
         let hue = name.unicodeScalars.reduce(0) { ($0 * 31 + Int($1.value)) % 360 }
-        return Color(hue: Double(hue) / 360, saturation: 0.55, brightness: 0.55)
+        return Color(hue: Double(hue) / 360, saturation: 0.6, brightness: 0.5)
+    }
+
+    /// VoiceOver용 생일 설명: "쥐띠 생일 1948.8.26"
+    var birthdayAccessibilityLabel: String? {
+        guard let badge = birthdayBadge else { return nil }
+        let kind: String
+        if SajuSetting.shared.isOn, let info = BirthInfo(birthday) { kind = info.animalName }
+        else if let sign = StarSign(birthday) { kind = sign.name }
+        else { kind = "" }
+        return [kind, L("생일"), badge.text].filter { !$0.isEmpty }.joined(separator: " ")
     }
 
     /// 띠(출생 연도 필요) 또는 별자리 아이콘
@@ -165,10 +195,11 @@ final class ContactsStore {
 /// 십이지·별자리 아이콘을 원으로 감싼 작은 배지
 struct ZodiacCircle: View {
     let icon: String
+    @ScaledMetric(relativeTo: .footnote) private var diameter: CGFloat = 20
     var body: some View {
         Text(icon)
-            .font(.system(size: 12))
-            .frame(width: 20, height: 20)
+            .font(.system(size: diameter * 0.6))
+            .frame(width: diameter, height: diameter)
             .background(Circle().fill(Color.secondary.opacity(0.18)))
             .accessibilityHidden(true)
     }

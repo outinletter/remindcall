@@ -198,6 +198,7 @@ struct ContactListView: View {
             }
             .contactMenu(contact, isFavorite: favorite, swipe: true)
             .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+            .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 52 }
         }
         return List {
             if sort == .name && query.isEmpty {
@@ -213,6 +214,7 @@ struct ContactListView: View {
             }
         }
         .listStyle(.plain)
+        .contentMargins(.bottom, 16, for: .scrollContent)
         .indexBarVisible()
         .overlay {
             if contacts.isEmpty && !store.isLoading {
@@ -283,6 +285,7 @@ struct ContactRow: View {
                     }
                     if showStar && isFavorite {
                         Image(systemName: "star.fill").font(.footnote).foregroundStyle(.yellow)
+                            .accessibilityLabel(L("즐겨찾기"))
                     }
                 }
                 ForEach(lines.filter { $0 != .tags }) { field in
@@ -309,6 +312,8 @@ struct ContactRow: View {
                             .foregroundStyle(badge.urgent ? .orange : .secondary)
                     }
                     .fixedSize()
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(contact.birthdayAccessibilityLabel ?? "")
                 }
             }
         case .birthday:
@@ -319,6 +324,8 @@ struct ContactRow: View {
                         .font(.listMeta.weight(.semibold))
                         .foregroundStyle(badge.urgent ? .orange : .secondary)
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(contact.birthdayAccessibilityLabel ?? "")
             }
         case .last:
             if let lastDate {
@@ -358,7 +365,11 @@ struct ContactRow: View {
 
     private var subtitle: String? {
         var parts: [String] = []
-        if fields.contains(.number), let number = contact.phones.first?.number { parts.append(number) }
+        // 이름이 번호 자체이면(저장 이름 없음) 같은 숫자를 둘째 줄에 되풀이하지 않는다.
+        if fields.contains(.number), let phone = contact.phones.first,
+           contact.name.filter(\.isNumber) != phone.number.filter(\.isNumber) || contact.name.contains(where: \.isLetter) {
+            parts.append(phone.display)
+        }
         if fields.contains(.company), !contact.company.isEmpty, contact.company != contact.name { parts.append(contact.company) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
@@ -376,14 +387,22 @@ struct AvatarView: View {
                 ZStack {
                     LinearGradient(colors: [contact.tint.opacity(0.9), contact.tint.opacity(0.5)],
                                    startPoint: .top, endPoint: .bottom)
-                    Text(String(contact.name.prefix(1)))
-                        .font(.system(size: size * 0.42, weight: .semibold))
-                        .foregroundStyle(.white)
+                    if let first = contact.name.first, first.isLetter {
+                        Text(String(first))
+                            .font(.system(size: size * 0.42, weight: .semibold))
+                            .foregroundStyle(.white)
+                    } else {
+                        // 숫자·기호로 시작하면 이니셜 대신 사람 모양을 쓴다.
+                        Image(systemName: "person.fill")
+                            .font(.system(size: size * 0.45))
+                            .foregroundStyle(.white)
+                    }
                 }
             }
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
+        .accessibilityHidden(true)
     }
 }
 

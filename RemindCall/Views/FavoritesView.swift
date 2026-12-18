@@ -274,13 +274,15 @@ struct FavoriteCard: View {
                         .font(.listMeta.weight(.semibold))
                         .foregroundStyle(badge.urgent ? .orange : .secondary)
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(contact.birthdayAccessibilityLabel ?? badge.text)
             }
         case .company:
             if !contact.company.isEmpty {
                 Text(contact.company).font(.listBody).foregroundStyle(.secondary).lineLimit(1)
             }
         case .number:
-            if let number = contact.phones.first?.number {
+            if let number = contact.phones.first?.display {
                 Text(number).font(.listBody).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
             }
         case .last:

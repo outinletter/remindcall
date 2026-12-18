@@ -172,22 +172,7 @@ struct KeypadView: View {
         }
     }
 
-    /// 국내 번호에 하이픈을 넣어 보여 준다. +·*·#가 있으면 입력 그대로 둔다.
-    private static func formatted(_ raw: String) -> String {
-        guard raw.allSatisfy(\.isNumber), raw.count > 3, raw.count <= 11 else { return raw }
-        let head: Int
-        if raw.hasPrefix("02") { head = 2 }
-        else if raw.hasPrefix("0") { head = 3 }
-        else if raw.hasPrefix("1"), raw.count <= 8 { head = 4 }
-        else { return raw }
-        guard raw.count > head else { return raw }
-        let first = String(raw.prefix(head))
-        let rest = String(raw.dropFirst(head))
-        if head == 4 || rest.count <= 4 { return "\(first)-\(rest)" }
-        if rest.count > 8 { return raw }
-        let middle = rest.count == 8 ? 4 : 3
-        return "\(first)-\(rest.prefix(middle))-\(rest.dropFirst(middle))"
-    }
+    private static func formatted(_ raw: String) -> String { PhoneDisplay.format(raw) }
 
     @ViewBuilder
     private var matchList: some View {

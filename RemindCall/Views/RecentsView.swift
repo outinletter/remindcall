@@ -66,6 +66,7 @@ struct RecentsView: View {
                     List(selection: $selection) {
                         ForEach(groups) { group in
                             groupRow(group)
+                                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 52 }
                                 .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 8))
                                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                     Button("삭제", role: .destructive) {
@@ -239,17 +240,17 @@ struct RecentsView: View {
     @ViewBuilder
     private func infoLine(_ contact: ContactInfo) -> some View {
         let badge = contact.birthdayBadge
-        let number = contact.phones.first?.number
+        let number = contact.phones.first?.display
         if badge != nil || number != nil {
             // 한 줄에 다 안 들어가면(큰 글자 크기) 번호 아래로 내린다. 번호는 자르지 않는다.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 10) {
                     if let number { Text(number).monospacedDigit().fixedSize() }
-                    birthLine(badge, icon: contact.birthdayIcon)
+                    birthLine(badge, icon: contact.birthdayIcon, accessibilityText: contact.birthdayAccessibilityLabel)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     if let number { Text(number).monospacedDigit() }
-                    birthLine(badge, icon: contact.birthdayIcon)
+                    birthLine(badge, icon: contact.birthdayIcon, accessibilityText: contact.birthdayAccessibilityLabel)
                 }
             }
             .font(.listMeta)
@@ -258,12 +259,14 @@ struct RecentsView: View {
     }
 
     @ViewBuilder
-    private func birthLine(_ badge: (text: String, urgent: Bool)?, icon: String?) -> some View {
+    private func birthLine(_ badge: (text: String, urgent: Bool)?, icon: String?, accessibilityText: String? = nil) -> some View {
         if let badge {
             HStack(spacing: 4) {
                 if let icon { ZodiacCircle(icon: icon) }
                 Text(badge.text).foregroundStyle(badge.urgent ? .orange : .secondary)
             }.fixedSize()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityText ?? badge.text)
         }
     }
 
