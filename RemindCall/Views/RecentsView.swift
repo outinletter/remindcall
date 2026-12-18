@@ -116,7 +116,7 @@ struct RecentsView: View {
                         Picker("보기", selection: $filter) {
                             Text("전체").tag(Filter.all)
                             Text("통화").tag(Filter.calls)
-                            Text("메모").tag(Filter.notes)
+                            Text("filter.notes").tag(Filter.notes)
                         }
                         .pickerStyle(.segmented)
                         .frame(width: editMode.isEditing ? 160 : 200)

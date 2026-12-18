@@ -5306,6 +5306,35 @@
           }
         }
       }
+    },
+    "filter.notes": {
+      "comment": "최근 탭 필터 칩: 메모가 있는 통화",
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备忘"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
