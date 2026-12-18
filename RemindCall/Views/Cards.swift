@@ -84,8 +84,9 @@ struct BirthdayCard: View {
                         .background((next.days <= 7 ? Color.orange : Color.secondary).opacity(0.15), in: Capsule())
                         .accessibilityLabel(next.days == 0 ? L("오늘이 생일이에요") : L("생일까지 \(next.days)일"))
                 }
-                Text(subtitle(next.date, locale))
-                    .font(.footnote).foregroundStyle(.secondary)
+                if let lunar {
+                    Text(lunar.text).font(.footnote).foregroundStyle(.secondary)
+                }
             }
             if lunar != nil {
                 Picker("생일 기준", selection: Binding(get: { usesLunar }, set: { if $0 != usesLunar { onToggleLunar() } })) {
@@ -106,12 +107,6 @@ struct BirthdayCard: View {
             return date.formatted(.dateTime.year().month().day().locale(locale))
         }
         return next.formatted(.dateTime.month().day().locale(locale))
-    }
-
-    private func subtitle(_ date: Date, _ locale: Locale) -> String {
-        var parts = [L("다음 생일 \(date.formatted(.dateTime.year().month().day().weekday(.wide).locale(locale)))")]
-        if let lunar { parts.append(lunar.text) }
-        return parts.joined(separator: " · ")
     }
 }
 
