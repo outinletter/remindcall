@@ -27,6 +27,7 @@
 - 버전·빌드 번호는 pbxproj가 아니라 archive 때 `MARKETING_VERSION=`·`CURRENT_PROJECT_VERSION=` 인자로 준다.
 
 ## 최근 변경
+- 2026-12-19 — try! 제거(저장소 실패 시 임시 저장소+안내), 단위 테스트 타깃 RemindCallTests 추가(Swift Testing, RemindCallTests/LogicTests.swift: 번호 서식·NameSort·구역·별자리·음력) / 호스트 테스트는 시뮬레이터 불가라 build-for-testing까지만, 실행은 기기 필요
 - 2026-12-19 — 설정 HIG 12건: 이름표 시트 키보드 완료·detent·형식 경고, 표시 설정 ⊖⊕ 44pt·초기화 확인, 알림 시각 DatePicker(bdayMinute 추가), 푸터 단축, 섹션 정리, iCloud 설정 열기, 문의 메일 실패 시 주소 복사 / 빌드 통과·미설치
 - 2026-12-19 — 연락처 이름 정렬: 악센트 초성 묶음, 괄호·The 건너뛰기, 동명 ID 타이브레이크, 정렬 메뉴 "영문 이름은 성 기준" 토글(latinByFamily, NameSort) / 빌드 통과·미설치
 - 2026-12-19 — 상세 화면 HIG 6건: 카드 보조 글씨 Color.softText·크기↑, 오행 라벨 subheadline, 하단 버튼 라벨·배경 진하게, 상단 버튼 44pt·좌우 여백 대칭 / 빌드 통과·미설치

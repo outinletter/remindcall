@@ -7,10 +7,19 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0384BFCB79C0BFF8D39EF574 /* LogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A69EEA6B6A52226A2D59418B /* LogicTests.swift */; };
 		1A0000000000000000000020 /* RemindCallDirectory.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1A0000000000000000000014 /* RemindCallDirectory.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		6FA17FC464D265963E919D1E /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2581A8BCE92ACD6DE4563C9E /* Foundation.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		190F32557F8124900DC5F121 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 1A000000000000000000000B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1A0000000000000000000007;
+			remoteInfo = RemindCall;
+		};
 		1A0000000000000000000021 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 1A000000000000000000000B /* Project object */;
@@ -40,16 +49,23 @@
 		1A0000000000000000000014 /* RemindCallDirectory.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RemindCallDirectory.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		1A0000000000000000000015 /* RemindCallDirectory.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = RemindCallDirectory.entitlements; sourceTree = "<group>"; };
 		1A0000000000000000000016 /* RemindCallDirectory-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "RemindCallDirectory-Info.plist"; sourceTree = "<group>"; };
+		2581A8BCE92ACD6DE4563C9E /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		715D206A6B92A07837F55C21 /* RemindCallTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RemindCallTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A69EEA6B6A52226A2D59418B /* LogicTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LogicTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		1A0000000000000000000003 /* RemindCall */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = RemindCall;
 			sourceTree = "<group>";
 		};
 		1A0000000000000000000017 /* RemindCallDirectory */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
 			path = RemindCallDirectory;
 			sourceTree = "<group>";
 		};
@@ -70,6 +86,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		6206BDDE945B6B2609644315 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6FA17FC464D265963E919D1E /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -82,6 +106,8 @@
 				1A0000000000000000000015 /* RemindCallDirectory.entitlements */,
 				1A0000000000000000000016 /* RemindCallDirectory-Info.plist */,
 				1A0000000000000000000005 /* Products */,
+				EBCAB64D5C497EC2622DBF42 /* Frameworks */,
+				D8FF40FD3EC773E5392A0DC6 /* RemindCallTests */,
 			);
 			sourceTree = "<group>";
 		};
@@ -90,8 +116,34 @@
 			children = (
 				1A0000000000000000000001 /* RemindCall.app */,
 				1A0000000000000000000014 /* RemindCallDirectory.appex */,
+				715D206A6B92A07837F55C21 /* RemindCallTests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		D20EBAF58A89F7BAF35D36FB /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				2581A8BCE92ACD6DE4563C9E /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		D8FF40FD3EC773E5392A0DC6 /* RemindCallTests */ = {
+			isa = PBXGroup;
+			children = (
+				A69EEA6B6A52226A2D59418B /* LogicTests.swift */,
+			);
+			name = RemindCallTests;
+			path = RemindCallTests;
+			sourceTree = "<group>";
+		};
+		EBCAB64D5C497EC2622DBF42 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				D20EBAF58A89F7BAF35D36FB /* iOS */,
+			);
+			name = Frameworks;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -139,6 +191,24 @@
 			productReference = 1A0000000000000000000014 /* RemindCallDirectory.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		F8DF0952BDE85250E16532C3 /* RemindCallTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 848478DF437ED8F5A45072B8 /* Build configuration list for PBXNativeTarget "RemindCallTests" */;
+			buildPhases = (
+				1AF8E7A816B80E784177111C /* Sources */,
+				6206BDDE945B6B2609644315 /* Frameworks */,
+				D7B33F60699247BA5E11EE1A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				1416442BF0B2B70F39BB6A34 /* PBXTargetDependency */,
+			);
+			name = RemindCallTests;
+			productName = RemindCallTests;
+			productReference = 715D206A6B92A07837F55C21 /* RemindCallTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -175,6 +245,7 @@
 			targets = (
 				1A0000000000000000000007 /* RemindCall */,
 				1A0000000000000000000018 /* RemindCallDirectory */,
+				F8DF0952BDE85250E16532C3 /* RemindCallTests */,
 			);
 		};
 /* End PBXProject section */
@@ -188,6 +259,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		1A000000000000000000001B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D7B33F60699247BA5E11EE1A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -211,9 +289,23 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		1AF8E7A816B80E784177111C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0384BFCB79C0BFF8D39EF574 /* LogicTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		1416442BF0B2B70F39BB6A34 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = RemindCall;
+			target = 1A0000000000000000000007 /* RemindCall */;
+			targetProxy = 190F32557F8124900DC5F121 /* PBXContainerItemProxy */;
+		};
 		1A0000000000000000000022 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 1A0000000000000000000018 /* RemindCallDirectory */;
@@ -273,13 +365,8 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = A7QB8PT33N;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
 				INFOPLIST_KEY_CFBundleDisplayName = RemindCall;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSContactsUsageDescription = "연락처의 이름, 번호, 생일을 카드로 보여 주기 위해 사용합니다. 연락처 정보는 기기 밖으로 전송하지 않습니다.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -288,7 +375,12 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.addvalue.remindcall;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -302,13 +394,8 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = A7QB8PT33N;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
 				INFOPLIST_KEY_CFBundleDisplayName = RemindCall;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSContactsUsageDescription = "연락처의 이름, 번호, 생일을 카드로 보여 주기 위해 사용합니다. 연락처 정보는 기기 밖으로 전송하지 않습니다.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -317,7 +404,12 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.addvalue.remindcall;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -329,21 +421,21 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = A7QB8PT33N;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
 				INFOPLIST_FILE = "RemindCallDirectory-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "RemindCall 이름표";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.addvalue.remindcall.directory;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -355,23 +447,54 @@
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = A7QB8PT33N;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
 				INFOPLIST_FILE = "RemindCallDirectory-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "RemindCall 이름표";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.addvalue.remindcall.directory;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
+		};
+		2B0E9EF43FB31A7CF13D68AD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.addvalue.remindcall.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RemindCall.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/RemindCall";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		DD669C4D0E795E69B84A0C6E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.addvalue.remindcall.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RemindCall.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/RemindCall";
+			};
+			name = Debug;
 		};
 /* End XCBuildConfiguration section */
 
@@ -399,6 +522,15 @@
 			buildConfigurations = (
 				1A000000000000000000001D /* Debug */,
 				1A000000000000000000001E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		848478DF437ED8F5A45072B8 /* Build configuration list for PBXNativeTarget "RemindCallTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2B0E9EF43FB31A7CF13D68AD /* Release */,
+				DD669C4D0E795E69B84A0C6E /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
