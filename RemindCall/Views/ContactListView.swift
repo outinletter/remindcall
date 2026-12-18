@@ -23,8 +23,8 @@ enum ContactSort: String, CaseIterable, Identifiable {
 
     var symbol: String {
         switch self {
-        case .name: "textformat"
-        case .nameDesc: "textformat.abc"
+        case .name: "arrow.down"
+        case .nameDesc: "arrow.up"
         case .company: "building.2"
         case .recent: "clock"
         case .stale: "hourglass"
@@ -275,7 +275,7 @@ struct ContactRow: View {
             AvatarView(contact: contact, size: 40)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
-                    Text(contact.name).font(.listName).foregroundStyle(.primary).lineLimit(1)
+                    Text(contact.displayName).font(.listName).foregroundStyle(.primary).lineLimit(1)
                         .layoutPriority(1)
                     // 그룹(태그)은 이름과 같은 줄에
                     if lines.contains(.tags), !largeText { tagChips }

@@ -58,6 +58,9 @@ struct ContactInfo: Identifiable, Hashable {
         return [kind, L("생일"), badge.text].filter { !$0.isEmpty }.joined(separator: " ")
     }
 
+    /// 이름이 번호뿐이면 번호 서식으로 보여 준다.
+    var displayName: String { PhoneDisplay.format(name) }
+
     /// 띠(출생 연도 필요) 또는 별자리 아이콘
     var birthdayIcon: String? {
         SajuSetting.shared.isOn ? BirthInfo(birthday)?.animal : StarSign(birthday)?.symbol

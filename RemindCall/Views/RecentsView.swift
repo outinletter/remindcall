@@ -196,7 +196,7 @@ struct RecentsView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         // 시각은 이름 줄에 두어 아랫줄들이 행 너비를 다 쓰게 한다.
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            Text(contact?.name ?? group.latest.key).font(.listName).lineLimit(1)
+                            Text(contact?.displayName ?? group.latest.key).font(.listName).lineLimit(1)
                             if count > 1 { Text(verbatim: "(\(count))").font(.listBody).foregroundStyle(.secondary).fixedSize() }
                             Spacer(minLength: 8)
                             Text(Self.timeText(group.latest.date))
@@ -209,7 +209,7 @@ struct RecentsView: View {
                         if let contact { infoLine(contact) }
                     }
                 }
-                .frame(minHeight: 44)
+                .frame(minHeight: 62)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -224,7 +224,7 @@ struct RecentsView: View {
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.plain)
                     .accessibilityLabel(isOpen ? L("접기") : L("펼치기"))
                 } else {
                     Color.clear.frame(width: 44, height: 44) // 시각 열을 맞추기 위한 자리

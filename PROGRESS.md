@@ -27,6 +27,7 @@
 - 버전·빌드 번호는 pbxproj가 아니라 archive 때 `MARKETING_VERSION=`·`CURRENT_PROJECT_VERSION=` 인자로 준다.
 
 ## 최근 변경
+- 2026-12-18 — 스크린샷 HIG 검토 5건: AccentColor 라이트 진한 초록(0,0.5,0.2)/다크 기존색, 최근 펼침 화살표 plain, 숫자 이름 서식(displayName), 정렬 메뉴 아이콘 arrow.down/up, 최근 행 최소 높이 62 / 빌드 통과·미설치
 - 2026-12-18 — 디자인 검수 5건: 주의색 Color.urgent(글자 대비), 통화 초록 Color.callGreen 통일, 상세 버튼 아이콘 Dynamic Type, 번호 서식(phone.display) 전면 적용, 띠 칩 중복 키 수정 / 지원 링크를 문의 메일(mailto)로 교체 / 앱 안 언어 선택 유지 / 설치함
 - 2026-12-18 — 접근성·디자인 4건: 키패드 0키 힌트, 메모 카드 VoiceOver 동작, 즐겨찾기 상세 보기 동작+하단 안내 한 줄, 통화 버튼 초록 진하게, 즐겨찾기 시각 글꼴·카드 테두리 / 설치함
 - 2026-12-18 — HIG 점검 반영: 구분선 위치 고정(+52), 번호 서식 통일(PhoneDisplay), 번호=이름이면 둘째 줄 숨김, 기호·숫자 이름은 사람 아이콘, 띠 원 Dynamic Type 연동, 생일·별 VoiceOver 라벨, 아바타 색 진하게, 목록 하단 여백 / 빌드 통과·미설치

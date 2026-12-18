@@ -261,7 +261,7 @@ struct FavoriteCard: View {
 
     private func nameRow(withTags: Bool) -> some View {
         HStack(spacing: 6) {
-            Text(contact.name).font(.listName).foregroundStyle(.primary).lineLimit(1).layoutPriority(1)
+            Text(contact.displayName).font(.listName).foregroundStyle(.primary).lineLimit(1).layoutPriority(1)
             if withTags, fields.contains(.tags) { fieldView(.tags).fixedSize() }
             // 최근 연락 시점은 최근 페이지처럼 이름 줄 오른쪽에 둔다.
             if fields.contains(.last), let lastDate {
