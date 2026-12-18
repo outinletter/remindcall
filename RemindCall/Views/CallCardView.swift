@@ -73,11 +73,10 @@ struct CallCardView: View {
                 ScrollView {
                     VStack(spacing: 14) {
                         PhoneCard(phones: contact.phones, onCall: call)
-                        BirthdayCard(next: contact.nextBirthday, birthDate: contact.birthday, lunar: contact.lunarEquivalent, usesLunar: contact.usesLunar, onToggleLunar: toggleLunar)
                         if SajuSetting.shared.isOn {
-                            if let info = BirthInfo(contact.birthday) { BirthInfoCard(info: info) }
+                            if let info = BirthInfo(contact.birthday) { BirthInfoCard(info: info, lunar: contact.lunarEquivalent, usesLunar: contact.usesLunar, onToggleLunar: toggleLunar) }
                         } else if let birthday = contact.birthday, let sign = StarSign(birthday) {
-                            StarSignCard(sign: sign, info: BirthInfo(birthday))
+                            StarSignCard(sign: sign, info: BirthInfo(birthday), lunar: contact.lunarEquivalent, usesLunar: contact.usesLunar, onToggleLunar: toggleLunar)
                         }
                         MemoCard(notes: notes, draft: $memoDraft, focused: $memoFocused,
                                  onDelete: { context.delete($0) }, onSave: saveMemo)
