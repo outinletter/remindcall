@@ -514,7 +514,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "国内番号はそのまま、海外番号は+国番号から入力してください。"
+            "value": "国内番号は090-1234-5678のように、海外番号は+国番号から入力してください。"
           }
         },
         "zh-Hans": {
@@ -1790,7 +1790,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "名前、番号の下桁"
+            "value": "名前・かな・番号の下4桁"
           }
         },
         "zh-Hans": {
@@ -3954,7 +3954,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "生年月日・命式"
+            "value": "生年月日・四柱推命"
           }
         },
         "zh-Hans": {
@@ -4372,7 +4372,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "干支・命式を表示"
+            "value": "干支・四柱推命を表示"
           }
         },
         "zh-Hans": {
@@ -4394,7 +4394,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "オフにすると、干支と命式の代わりに星座を表示します。"
+            "value": "オフにすると、干支と四柱推命の代わりに星座を表示します。"
           }
         },
         "zh-Hans": {

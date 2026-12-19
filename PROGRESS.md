@@ -24,6 +24,7 @@
 - 버전·빌드 번호는 pbxproj가 아니라 archive 때 `MARKETING_VERSION=`·`CURRENT_PROJECT_VERSION=` 인자로 준다.
 
 ## 최근 변경
+- 2026-12-19 — 일본 현지화 1~3: 검색 안내·번호 입력 예시 일본식, 미리보기 샘플 090, 키패드 이름 찾기에 가나 행(あ1~わ0) 추가, 일본어 UI 사주 기본 끔(별자리)·용어 命式→四柱推命 / 빌드 통과·미설치. 남은 일: 일본어 스토어 문구·스크린샷(010 번호 노출)
 - 2026-12-19 — 일본 대응 1단계: +81=0xx 키 통일(PhoneKey), 일본식 번호 서식(기기 지역 JP), 이름표 e164 81 지원, 후리가나(phonetic 필드·CFStringTokenizer 추정)로 정렬·あ행 구역·かな/로마자 검색(Services/JapaneseReading.swift, ContactInfo.reading) / 빌드 통과·미설치, 기기 확인 필요(일본어 연락처)
 - 2026-12-19 — 1.4(10) 아카이브 업로드(MARKETING_VERSION=1.4, 빌드 10) → App Store Connect 1.4 생성, 4개 언어 What's New·설명(끌어내려 닫기 문구 삭제)·심사 메모 갱신, 빌드 선택 후 심사 제출 / 결과 대기
 - 2026-12-19 — pbxproj 기본 MARKETING_VERSION 1.0→1.3(빌드 번호 1 유지, 제출 때만 변경) / 빌드 통과

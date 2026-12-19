@@ -63,7 +63,7 @@ extension ContactInfo {
             id: "sample",
             name: L("김민수"),
             company: L("ABC 상사"),
-            phones: [PhoneEntry(label: L("휴대폰"), number: "010-0000-0000")],
+            phones: [PhoneEntry(label: L("휴대폰"), number: PhoneDisplay.isJapan ? "090-0000-0000" : "010-0000-0000")],
             birthday: Calendar.current.dateComponents([.month, .day], from: soon),
             photo: nil
         )

@@ -1,6 +1,6 @@
 import Foundation
 
-/// 띠·명리 표시 여부. 고른 적이 없으면 영어 화면에서는 끈다.
+/// 띠·명리 표시 여부. 고른 적이 없으면 영어·일본어 화면에서는 끈다(별자리만 표시).
 @Observable
 final class SajuSetting {
     static let shared = SajuSetting()
@@ -8,7 +8,7 @@ final class SajuSetting {
     private var chosen = UserDefaults.standard.object(forKey: SajuSetting.key) as? Bool
 
     var isOn: Bool {
-        get { chosen ?? (LanguageManager.shared.locale.language.languageCode?.identifier != "en") }
+        get { chosen ?? !["en", "ja"].contains(LanguageManager.shared.locale.language.languageCode?.identifier) }
         set {
             chosen = newValue
             UserDefaults.standard.set(newValue, forKey: Self.key)
