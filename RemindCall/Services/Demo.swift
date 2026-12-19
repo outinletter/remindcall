@@ -26,14 +26,14 @@ enum Demo {
             Person(name: "William Lee", company: "", number: "010-7777-0000", birthdayIn: nil, favorite: false, memo: nil, tags: [], calledHoursAgo: nil),
         ]
         case "ja": [
-            Person(name: "佐藤 花子", company: "", number: "010-0000-1111", birthdayIn: 3, favorite: true, memo: "先月引っ越し。息子の名前は太郎", tags: ["家族"], calledHoursAgo: 2),
-            Person(name: "鈴木 一郎", company: "ABC商事", number: "010-1111-1111", birthdayIn: 24, favorite: true, memo: "金曜日までに契約書の案を送る", tags: ["取引先"], calledHoursAgo: 26),
-            Person(name: "高橋 美咲", company: "", number: "010-2222-1111", birthdayIn: nil, favorite: true, memo: nil, tags: ["同級生"], calledHoursAgo: 50),
-            Person(name: "田中 健", company: "みどりクリニック", number: "010-3333-0000", birthdayIn: 60, favorite: false, memo: "来週火曜日に検診", tags: [], calledHoursAgo: nil),
-            Person(name: "伊藤 さくら", company: "", number: "010-4444-0000", birthdayIn: 120, favorite: false, memo: nil, tags: [], calledHoursAgo: nil),
-            Person(name: "渡辺 翔", company: "まちのパン屋", number: "010-5555-0000", birthdayIn: nil, favorite: false, memo: nil, tags: [], calledHoursAgo: nil),
-            Person(name: "山本 結衣", company: "", number: "010-6666-0000", birthdayIn: 200, favorite: false, memo: nil, tags: [], calledHoursAgo: nil),
-            Person(name: "中村 大輝", company: "", number: "010-7777-0000", birthdayIn: nil, favorite: false, memo: nil, tags: [], calledHoursAgo: nil),
+            Person(name: "佐藤 花子", company: "", number: "090-0000-1111", birthdayIn: 3, favorite: true, memo: "先月引っ越し。息子の名前は太郎", tags: ["家族"], calledHoursAgo: 2),
+            Person(name: "鈴木 一郎", company: "ABC商事", number: "090-1111-1111", birthdayIn: 24, favorite: true, memo: "金曜日までに契約書の案を送る", tags: ["取引先"], calledHoursAgo: 26),
+            Person(name: "高橋 美咲", company: "", number: "090-2222-1111", birthdayIn: nil, favorite: true, memo: nil, tags: ["同級生"], calledHoursAgo: 50),
+            Person(name: "田中 健", company: "みどりクリニック", number: "090-3333-0000", birthdayIn: 60, favorite: false, memo: "来週火曜日に検診", tags: [], calledHoursAgo: nil),
+            Person(name: "伊藤 さくら", company: "", number: "090-4444-0000", birthdayIn: 120, favorite: false, memo: nil, tags: [], calledHoursAgo: nil),
+            Person(name: "渡辺 翔", company: "まちのパン屋", number: "090-5555-0000", birthdayIn: nil, favorite: false, memo: nil, tags: [], calledHoursAgo: nil),
+            Person(name: "山本 結衣", company: "", number: "090-6666-0000", birthdayIn: 200, favorite: false, memo: nil, tags: [], calledHoursAgo: nil),
+            Person(name: "中村 大輝", company: "", number: "090-7777-0000", birthdayIn: nil, favorite: false, memo: nil, tags: [], calledHoursAgo: nil),
         ]
         case "zh-Hans": [
             Person(name: "王小明", company: "", number: "010-0000-1111", birthdayIn: 3, favorite: true, memo: "上个月搬家了。儿子叫小明", tags: ["家人"], calledHoursAgo: 2),
@@ -65,7 +65,8 @@ enum Demo {
                 .map { calendar.dateComponents([.year, .month, .day], from: calendar.date(byAdding: .year, value: -(30 + index), to: $0) ?? $0) }
             return ContactInfo(id: "demo-\(index)", name: person.name, company: person.company,
                                phones: [PhoneEntry(label: L("휴대폰"), number: person.number)],
-                               birthday: birthday, photo: nil)
+                               birthday: birthday, photo: nil,
+                               reading: language == "ja" ? JapaneseReading.guess(person.name) : "")
         }
     }
 
