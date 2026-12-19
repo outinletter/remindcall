@@ -64,3 +64,31 @@ struct LunarBirthdayTests {
         #expect(LunarBirthday(solar: DateComponents(month: 2, day: 10)) == nil)
     }
 }
+
+struct JapanTests {
+    @Test func phoneKeyUnifiesPlus81AndLocal() {
+        #expect(PhoneKey.make("+81 90-1234-5678") == "09012345678")
+        #expect(PhoneKey.make("090-1234-5678") == "09012345678")
+        #expect(PhoneKey.make("+81 (0)3-1234-5678") == "0312345678")
+        #expect(PhoneKey.make("+82 10-1234-5678") == "01012345678")
+    }
+    @Test func japaneseFormatting() {
+        #expect(PhoneDisplay.format("09012345678", japan: true) == "090-1234-5678")
+        #expect(PhoneDisplay.format("0312345678", japan: true) == "03-1234-5678")
+        #expect(PhoneDisplay.format("0120123456", japan: true) == "0120-123-456")
+    }
+    @Test func readingAndRows() {
+        #expect(JapaneseReading.guess("山田太郎") == "やまだたろう")
+        #expect(JapaneseReading.row(of: "ヤマダ") == "や")
+        #expect(JapaneseReading.row(of: "がく") == "か")
+        #expect(JapaneseReading.hiragana("ヤマダ") == "やまだ")
+    }
+    @Test func kanaSearchMatchesKanjiName() {
+        let c = ContactInfo(id: "1", name: "山田太郎", company: "", phones: [], birthday: nil, photo: nil, reading: "やまだたろう")
+        #expect(c.matches("ヤマダ"))
+        #expect(c.matches("やまだ"))
+        #expect(c.matches("yamada"))
+        #expect(!c.matches("すずき"))
+        #expect(IndexGroup.title(for: c.sortName) == "や")
+    }
+}

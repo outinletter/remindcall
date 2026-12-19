@@ -16,8 +16,9 @@ enum LabelDirectory {
         let digits = raw.filter(\.isNumber)
         guard digits.count >= 7 else { return nil }
         if raw.trimmingCharacters(in: .whitespaces).hasPrefix("+") { return Int64(digits) }
-        if digits.hasPrefix("0") { return Int64("82" + digits.dropFirst()) }
-        if digits.hasPrefix("82") { return Int64(digits) }
+        // 국가번호 없이 0으로 시작하면 기기 지역(일본이면 81, 아니면 82)의 번호로 본다.
+        if digits.hasPrefix("0") { return Int64((PhoneDisplay.isJapan ? "81" : "82") + digits.dropFirst()) }
+        if digits.hasPrefix("82") || digits.hasPrefix("81") { return Int64(digits) }
         return nil
     }
 

@@ -73,7 +73,7 @@ struct ContactListView: View {
     private var sortedContacts: [ContactInfo] {
         let keyed = store.contacts
             .filter { $0.matches(query) }
-            .map { ($0, NameSort.key($0.name, familyFirst: latinByFamily)) }
+            .map { ($0, NameSort.key($0.sortName, familyFirst: latinByFamily)) }
         // 키가 같으면 ID로 가려서 새로고침마다 순서가 바뀌지 않게 한다.
         let base = keyed.sorted {
             let order = $0.1.localizedStandardCompare($1.1)
@@ -443,7 +443,7 @@ struct IndexGroup {
         var order: [String] = []
         var groups: [String: [ContactInfo]] = [:]
         for contact in contacts {
-            let key = title(for: NameSort.key(contact.name, familyFirst: familyFirst))
+            let key = title(for: NameSort.key(contact.sortName, familyFirst: familyFirst))
             if groups[key] == nil { order.append(key) }
             groups[key, default: []].append(contact)
         }
@@ -455,6 +455,7 @@ struct IndexGroup {
 
     static func title(for name: String) -> String {
         guard let first = name.trimmingCharacters(in: .whitespaces).first else { return "#" }
+        if let row = JapaneseReading.row(of: String(first)) { return row }
         if let scalar = first.unicodeScalars.first, (0xAC00...0xD7A3).contains(scalar.value) {
             let initial = initials[Int(scalar.value - 0xAC00) / 588]
             return String(merge[initial] ?? initial)
@@ -468,6 +469,7 @@ struct IndexGroup {
     /// 한글 → 영문 → #
     private static func rank(_ title: String) -> (Int, String) {
         if title == "#" { return (2, title) }
+        if let index = JapaneseReading.rowTitles.firstIndex(of: title) { return (0, "0\(index)") }
         if let scalar = title.unicodeScalars.first, scalar.isASCII { return (1, title) }
         return (0, title)
     }

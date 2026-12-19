@@ -4,8 +4,12 @@ import SwiftUI
 
 /// 국내 번호에 하이픈을 넣어 보여 준다. +·*·#가 있으면 입력 그대로 둔다.
 enum PhoneDisplay {
-    static func format(_ raw: String) -> String {
+    /// 기기 지역이 일본이면 일본식 자릿수(090-1234-5678, 03-1234-5678)로 끊는다.
+    static var isJapan: Bool { Locale.current.region?.identifier == "JP" }
+
+    static func format(_ raw: String, japan: Bool = PhoneDisplay.isJapan) -> String {
         guard raw.allSatisfy(\.isNumber), raw.count > 3, raw.count <= 11 else { return raw }
+        if japan, raw.hasPrefix("0") { return formatJapan(raw) }
         let head: Int
         if raw.hasPrefix("02") { head = 2 }
         else if raw.hasPrefix("0") { head = 3 }
@@ -18,6 +22,25 @@ enum PhoneDisplay {
         if rest.count > 8 { return raw }
         let middle = rest.count == 8 ? 4 : 3
         return "\(first)-\(rest.prefix(middle))-\(rest.dropFirst(middle))"
+    }
+}
+
+extension PhoneDisplay {
+    private static func formatJapan(_ raw: String) -> String {
+        let head: Int
+        switch raw.count {
+        case 11: head = 3                                      // 090-1234-5678
+        case 10:
+            if raw.hasPrefix("03") || raw.hasPrefix("06") { head = 2 }       // 03-1234-5678
+            else if raw.hasPrefix("0120") || raw.hasPrefix("0800") { head = 4 } // 0120-123-456
+            else { head = 3 }                                  // 045-123-4567
+        default: return raw
+        }
+        let rest = raw.dropFirst(head)
+        let tail = head == 4 ? 3 : 4
+        guard rest.count > tail else { return raw }
+        let mid = rest.dropLast(tail)
+        return "\(raw.prefix(head))-\(mid)-\(rest.suffix(tail))"
     }
 }
 
@@ -35,6 +58,11 @@ struct ContactInfo: Identifiable, Hashable {
     let phones: [PhoneEntry]
     let birthday: DateComponents?
     let photo: Data?
+    /// 일본어 이름의 읽기(히라가나). 후리가나 필드 또는 추정값, 없으면 빈 문자열
+    var reading: String = ""
+
+    /// 정렬·구역에 쓰는 이름: 읽기가 있으면 읽기
+    var sortName: String { reading.isEmpty ? name : reading }
 
     /// 번호가 없는 연락처는 연락처 ID를 대신 키로 쓴다.
     var allKeys: [String] {
@@ -83,6 +111,14 @@ struct ContactInfo: Identifiable, Hashable {
         let q = query.trimmingCharacters(in: .whitespaces)
         if q.isEmpty { return true }
         if name.localizedCaseInsensitiveContains(q) || company.localizedCaseInsensitiveContains(q) { return true }
+        // 가나(히라가나·카타카나 구분 없음)나 로마자로 읽기 검색
+        if !reading.isEmpty {
+            let kana = JapaneseReading.hiragana(q)
+            if reading.contains(kana) || JapaneseReading.hiragana(name).contains(kana) { return true }
+            if q.allSatisfy({ $0.isASCII && $0.isLetter }), JapaneseReading.latin(reading).contains(q.lowercased()) { return true }
+        } else if JapaneseReading.hasKana(q), JapaneseReading.hiragana(name).contains(JapaneseReading.hiragana(q)) {
+            return true
+        }
         if q.allSatisfy({ $0.isNumber || $0 == "-" }) {
             let digits = q.filter(\.isNumber)
             return !digits.isEmpty && phones.contains { $0.key.contains(digits) }
@@ -167,6 +203,8 @@ final class ContactsStore {
             CNContactFormatter.descriptorForRequiredKeys(for: .fullName),
             CNContactOrganizationNameKey as CNKeyDescriptor,
             CNContactPhoneNumbersKey as CNKeyDescriptor,
+            CNContactPhoneticFamilyNameKey as CNKeyDescriptor,
+            CNContactPhoneticGivenNameKey as CNKeyDescriptor,
             CNContactBirthdayKey as CNKeyDescriptor,
             CNContactThumbnailImageDataKey as CNKeyDescriptor,
         ]
@@ -188,7 +226,9 @@ final class ContactsStore {
                 company: contact.organizationName,
                 phones: phones,
                 birthday: contact.birthday,
-                photo: contact.thumbnailImageData
+                photo: contact.thumbnailImageData,
+                reading: JapaneseReading.reading(name: name, phoneticFamily: contact.phoneticFamilyName,
+                                                 phoneticGiven: contact.phoneticGivenName)
             ))
         }
         return result

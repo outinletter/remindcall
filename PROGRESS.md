@@ -18,11 +18,13 @@
 - [ ] 다음 제출 때 새 광고 문구(`app-store/metadata-1.1.json`) 반영, 스크린샷·인스타 이미지·`app-store/` 아이콘을 새 아이콘으로 교체할지 결정
 
 ## 주의사항 / 결정된 사항
+- 일본어 읽기는 일본 지역·일본어 언어일 때만 한자 이름에 추정값을 쓴다(필드에 후리가나가 있으면 항상 그것). 일본 후속 기능(할 말 메모·折り返し 알림·위젯·회사/직함·和暦)은 미착수.
 - 통화 기록은 발신 버튼 즉시가 아니라 `Services/PendingCall.swift`가 보류했다가 앱이 백그라운드로 갈 때 기록한다(확인창 취소 구분). 확인창이 scenePhase를 inactive로 만든다는 가정이라 기기 확인 필요.
 - 앱 아이콘 원본 `IconConcepts/icon-U-green-pinkcard.svg` → Chrome 헤드리스로 1024 PNG 렌더해 AppIcon에 복사.
 - 버전·빌드 번호는 pbxproj가 아니라 archive 때 `MARKETING_VERSION=`·`CURRENT_PROJECT_VERSION=` 인자로 준다.
 
 ## 최근 변경
+- 2026-12-19 — 일본 대응 1단계: +81=0xx 키 통일(PhoneKey), 일본식 번호 서식(기기 지역 JP), 이름표 e164 81 지원, 후리가나(phonetic 필드·CFStringTokenizer 추정)로 정렬·あ행 구역·かな/로마자 검색(Services/JapaneseReading.swift, ContactInfo.reading) / 빌드 통과·미설치, 기기 확인 필요(일본어 연락처)
 - 2026-12-19 — 1.4(10) 아카이브 업로드(MARKETING_VERSION=1.4, 빌드 10) → App Store Connect 1.4 생성, 4개 언어 What's New·설명(끌어내려 닫기 문구 삭제)·심사 메모 갱신, 빌드 선택 후 심사 제출 / 결과 대기
 - 2026-12-19 — pbxproj 기본 MARKETING_VERSION 1.0→1.3(빌드 번호 1 유지, 제출 때만 변경) / 빌드 통과
 - 2026-12-19 — 최근 필터 "메모" 영문 Notes(키 filter.notes, ko/en/ja/zh) / 빌드 통과·미설치. 푸시 거절은 해결됨(정상 푸시)

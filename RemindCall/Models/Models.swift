@@ -58,12 +58,16 @@ final class NumberLabel {
 }
 
 enum PhoneKey {
-    /// 숫자만 남기고, 국가번호 82(0082 포함)는 0으로 바꾼다. (+82 (0)10-1234-5678 → 01012345678)
+    /// 숫자만 남기고, 국가번호 82(한국)·81(일본)은 0으로 바꾼다.
+    /// (+82 (0)10-1234-5678 → 01012345678, +81 90-1234-5678 → 09012345678)
     static func make(_ raw: String) -> String {
         var digits = raw.filter(\.isNumber)
-        if digits.hasPrefix("0082") { digits.removeFirst(2) }
-        if digits.hasPrefix("82"), digits.count > 9 {
-            digits = "0" + digits.dropFirst(2).drop { $0 == "0" }
+        for code in ["82", "81"] {
+            if digits.hasPrefix("00" + code) { digits.removeFirst(2) }
+            if digits.hasPrefix(code), digits.count > 9 {
+                digits = "0" + digits.dropFirst(2).drop { $0 == "0" }
+                break
+            }
         }
         // 이전 버전이 "+82 010…"을 0010…으로 저장한 키
         if digits.hasPrefix("0010"), digits.count == 12 { digits.removeFirst() }
