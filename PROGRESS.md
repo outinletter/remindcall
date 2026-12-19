@@ -24,6 +24,7 @@
 - 버전·빌드 번호는 pbxproj가 아니라 archive 때 `MARKETING_VERSION=`·`CURRENT_PROJECT_VERSION=` 인자로 준다.
 
 ## 최근 변경
+- 2026-12-19 — 일본어 스토어 문구 초안 작성(app-store/metadata-ja.md: 이름·부제목·프로모션·키워드·What's New·설명). 미적용(1.4 심사 중), 다음 버전 때 ASC 입력, 키워드 글자 수는 ASC 표시로 확인
 - 2026-12-19 — 일본어 스크린샷용 데모: ja 샘플 번호 090, 읽기(후리가나) 부여. 실행: devicectl process launch ... -- -demoMode YES -AppleLanguages "(ja)" -AppleLocale ja_JP / 설치·실행함, 캡처는 사용자 기기에서
 - 2026-12-19 — 일본 현지화 1~3: 검색 안내·번호 입력 예시 일본식, 미리보기 샘플 090, 키패드 이름 찾기에 가나 행(あ1~わ0) 추가, 일본어 UI 사주 기본 끔(별자리)·용어 命式→四柱推命 / 빌드 통과·미설치. 남은 일: 일본어 스토어 문구·스크린샷(010 번호 노출)
 - 2026-12-19 — 일본 대응 1단계: +81=0xx 키 통일(PhoneKey), 일본식 번호 서식(기기 지역 JP), 이름표 e164 81 지원, 후리가나(phonetic 필드·CFStringTokenizer 추정)로 정렬·あ행 구역·かな/로마자 검색(Services/JapaneseReading.swift, ContactInfo.reading) / 빌드 통과·미설치, 기기 확인 필요(일본어 연락처)
