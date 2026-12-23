@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// 아이폰 통화 화면 배치와 배경: 위에 번호·이름, 가운데 카드, 아래 3×2 원형 버튼. 테마와 관계없이 어둡다.
+/// 아이폰 통화 화면 배치와 배경: 위에 번호·이름, 가운데 카드, 아래 3×2 원형 버튼. 배경은 밝은 화면에서 흰 그라데이션, 어두운 테마에서는 전화 앱 배경.
 /// 실제 통화는 시스템 전화 앱이 처리한다. (음소거·키패드 같은 통화 제어 버튼은 두지 않는다.)
 struct CallCardView: View {
     let contact: ContactInfo
@@ -9,6 +9,7 @@ struct CallCardView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Environment(\.openURL) private var openURL
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @Query private var notes: [ContactNote]
@@ -50,7 +51,14 @@ struct CallCardView: View {
 
     var body: some View {
         ZStack {
-            PhoneDarkBackground()
+            if colorScheme == .dark {
+                PhoneDarkBackground()
+            } else {
+                LinearGradient(colors: [contact.tint.opacity(0.35), Color(.systemBackground)],
+                               startPoint: .top, endPoint: .center)
+                    .background(Color(.systemBackground))
+                    .ignoresSafeArea()
+            }
 
             VStack(spacing: 0) {
                 topBar
@@ -90,8 +98,7 @@ struct CallCardView: View {
             }
         }
         .offset(dragOffset)
-        .background(Color.black.ignoresSafeArea())
-        .preferredColorScheme(.dark)
+        .background(Color(.systemBackground).ignoresSafeArea())
         .simultaneousGesture(dismissGesture)
         .sensoryFeedback(.success, trigger: notes.count) { old, new in new > old }
         .sensoryFeedback(.impact, trigger: isFavorite)
@@ -255,7 +262,7 @@ struct CallCardView: View {
                 Button { memoRequest += 1 } label: { CircleLabel(symbol: "square.and.pencil", title: "메모") }
                 Button(action: toggleFavorite) {
                     CircleLabel(symbol: isFavorite ? "star.fill" : "star", title: "즐겨찾기",
-                                symbolColor: isFavorite ? .yellow : .white)
+                                symbolColor: isFavorite ? .yellow : .primary)
                 }
                 .accessibilityLabel(isFavorite ? L("즐겨찾기에서 제거") : L("즐겨찾기에 추가"))
             }
@@ -307,18 +314,19 @@ private struct CircleLabel: View {
     let symbol: String
     let title: LocalizedStringKey
     var fill: Color?
-    var symbolColor: Color = .white
+    var symbolColor: Color = .primary
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         VStack(spacing: 8) {
             Image(systemName: symbol)
                 .font(.system(size: 28, weight: .semibold))
-                .foregroundStyle(symbolColor)
+                .foregroundStyle(fill == nil ? symbolColor : .white)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 76, height: 76)
                 .background { circle }
-            Text(title).font(.subheadline).foregroundStyle(.white)
+            Text(title).font(.subheadline).foregroundStyle(.primary)
         }
         .frame(minWidth: 84)
         .contentShape(Rectangle())
@@ -329,6 +337,8 @@ private struct CircleLabel: View {
     private var circle: some View {
         if let fill {
             Circle().fill(fill)
+        } else if colorScheme == .light {
+            Circle().fill(Color.primary.opacity(0.12))
         } else if #available(iOS 26.0, *) {
             Circle().fill(.clear).glassEffect(.regular, in: .circle)
         } else {
@@ -340,6 +350,6 @@ private struct CircleLabel: View {
 
 private struct PressDimStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.brightness(configuration.isPressed ? 0.25 : 0)
+        configuration.label.opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
