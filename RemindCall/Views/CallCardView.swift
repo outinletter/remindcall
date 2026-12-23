@@ -1,3 +1,4 @@
+import Contacts
 import SwiftData
 import SwiftUI
 
@@ -24,6 +25,7 @@ struct CallCardView: View {
     @FocusState private var memoFocused: Bool
     @State private var memoRequest = 0
     @State private var showTagEditor = false
+    @State private var showPhoto = false
     @State private var showNumberPicker = false
     @State private var showMessagePicker = false
 
@@ -106,6 +108,7 @@ struct CallCardView: View {
         // 저장을 누르지 않고 벗어나거나 화면을 닫아도 적은 내용은 남긴다.
         .onChange(of: memoFocused) { _, isOn in if !isOn { saveMemo() } }
         .onDisappear(perform: saveMemo)
+        .fullScreenCover(isPresented: $showPhoto) { PhotoViewer(contact: contact) }
         .sheet(isPresented: $showTagEditor) {
             TagEditorView(tags: tags) { newTags in
                 if let profile = profiles.first {
@@ -162,7 +165,11 @@ struct CallCardView: View {
     private var header: some View {
         VStack(spacing: 10) {
             // 사진이 있는 연락처만 이름 위에 보여 준다.
-            if contact.photo != nil { AvatarView(contact: contact, size: 96) }
+            if contact.photo != nil {
+                Button { showPhoto = true } label: { AvatarView(contact: contact, size: 96) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L("사진 크게 보기"))
+            }
             Text(contact.name)
                 .font(.largeTitle.bold())
                 .accessibilityAddTraits(.isHeader)
@@ -312,6 +319,41 @@ struct CallCardView: View {
 private struct ScrollOffsetKey: PreferenceKey {
     static var defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
+/// 연락처 사진 전체 화면. 누르거나 아래로 밀면 닫힌다.
+private struct PhotoViewer: View {
+    let contact: ContactInfo
+    @Environment(\.dismiss) private var dismiss
+    /// 원본을 읽기 전에는 목록용 작은 사진을 보여 준다.
+    @State private var original: Data?
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.black.ignoresSafeArea()
+            if let data = original ?? contact.photo, let image = UIImage(data: data) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .accessibilityLabel(Text(contact.name))
+            }
+            Button { dismiss() } label: { HeaderIcon(name: "xmark") }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12)
+                .accessibilityLabel("닫기")
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { dismiss() }
+        .gesture(DragGesture(minimumDistance: 30).onEnded { if $0.translation.height > 100 { dismiss() } })
+        .task {
+            let id = contact.id
+            original = await Task.detached {
+                let keys = [CNContactImageDataKey as CNKeyDescriptor]
+                return (try? CNContactStore().unifiedContact(withIdentifier: id, keysToFetch: keys))?.imageData
+            }.value
+        }
+    }
 }
 
 /// 생일 정보 한 칸: 작은 제목, 큰 값, 작은 설명

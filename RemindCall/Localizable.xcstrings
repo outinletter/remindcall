@@ -1,6 +1,28 @@
 {
   "sourceLanguage": "ko",
   "strings": {
+    "사진 크게 보기": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View Photo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真を拡大表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看大图"
+          }
+        }
+      }
+    },
     "누르면 전화, ⓘ로 상세 보기": {
       "localizations": {
         "en": {
