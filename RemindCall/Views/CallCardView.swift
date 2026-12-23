@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// 아이폰 통화 화면 배치와 배경: 위에 번호·이름, 가운데 카드, 아래 3×2 원형 버튼. 배경은 밝은 화면에서 흰 그라데이션, 어두운 테마에서는 전화 앱 배경.
+/// 아이폰 통화 화면 배치와 배경: 위에 번호·이름, 가운데 카드, 아래 메시지·전화·메모 버튼. 배경은 밝은 화면에서 흰 그라데이션, 어두운 테마에서는 전화 앱 배경.
 /// 실제 통화는 시스템 전화 앱이 처리한다. (음소거·키패드 같은 통화 제어 버튼은 두지 않는다.)
 struct CallCardView: View {
     let contact: ContactInfo
@@ -67,17 +67,17 @@ struct CallCardView: View {
                 ScrollView {
                     VStack(spacing: 0) {
                     header
-                    VStack(spacing: 14) {
+                    VStack(spacing: 20) {
                         MemoCard(notes: notes, draft: $memoDraft, focused: $memoFocused,
                                  onDelete: { context.delete($0) }, onSave: saveMemo)
                             .id("memo")
                         // 번호가 하나면 위 머리말에 보이므로, 여러 개일 때만 목록을 둔다.
                         if contact.phones.count > 1 { PhoneCard(phones: contact.phones, onCall: call) }
-                        if !tags.isEmpty { TagCard(tags: tags, onEdit: { showTagEditor = true }) }
+                        TagCard(tags: tags, onEdit: { showTagEditor = true })
                         if !calls.isEmpty { HistoryCard(calls: calls) }
                     }
                     .padding(.horizontal, 16)
-                    .padding(.top, 20)
+                    .padding(.top, 32)
                     .padding(.bottom, 24)
                     }
                     .background(GeometryReader { proxy in
@@ -95,7 +95,7 @@ struct CallCardView: View {
                 }
                 }
                 // 입력 중에는 키보드 위 공간을 메모에 쓴다.
-                if !memoFocused { actionGrid }
+                if !memoFocused { actionBar }
             }
         }
         .offset(dragOffset)
@@ -136,12 +136,22 @@ struct CallCardView: View {
         context.insert(ContactNote(phoneKey: contact.primaryKey, body: text))
     }
 
-    /// 닫기. 나머지 동작은 아래 버튼에 모은다.
+    /// 닫기는 왼쪽, 자주 쓰지 않는 공유·즐겨찾기는 오른쪽 위.
     private var topBar: some View {
-        HStack {
+        HStack(spacing: 0) {
             Button { dismiss() } label: { HeaderIcon(name: "chevron.down") }
                 .accessibilityLabel("닫기")
             Spacer()
+            ShareLink(item: ([contact.name] + contact.phones.map(\.number)).joined(separator: "\n")) {
+                HeaderIcon(name: "square.and.arrow.up")
+            }
+            .accessibilityLabel("공유")
+            Button(action: toggleFavorite) {
+                HeaderIcon(name: isFavorite ? "star.fill" : "star")
+                    .foregroundStyle(isFavorite ? .yellow : .primary)
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            .accessibilityLabel(isFavorite ? L("즐겨찾기에서 제거") : L("즐겨찾기에 추가"))
         }
         .foregroundStyle(.primary)
         .padding(.horizontal, 12)
@@ -150,7 +160,7 @@ struct CallCardView: View {
 
     /// 큰 이름이 맨 위, 그 아래 번호·회사, 생일 타일 3칸, 마지막 연락.
     private var header: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 10) {
             Text(contact.name)
                 .font(.largeTitle.bold())
                 .accessibilityAddTraits(.isHeader)
@@ -167,16 +177,16 @@ struct CallCardView: View {
                 Text(contact.company).font(.body).foregroundStyle(Color.softText)
             }
             birthdayTiles
-                .padding(.top, 10)
+                .padding(.top, 22)
             Text(lastContact.map { L("마지막 연락 \($0.formatted(.relative(presentation: .named).locale(LanguageManager.shared.locale)))") } ?? L("아직 연락 기록 없음"))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-                .padding(.top, 4)
+                .padding(.top, 10)
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 16)
-        .padding(.top, 4)
+        .padding(.top, 28)
     }
 
     /// 생일(음력) · 나이(띠/별자리) · 남은 날. 출생 연도가 없으면 나이 칸에는 띠/별자리만 둔다.
@@ -254,45 +264,32 @@ struct CallCardView: View {
         }
     }
 
-    private var actionGrid: some View {
-        Grid(horizontalSpacing: 28, verticalSpacing: 20) {
-            GridRow {
-                Button {
-                    if contact.phones.count > 1 {
-                        showMessagePicker = true
-                    } else if let phone = contact.phones.first {
-                        message(phone)
-                    }
-                } label: { CircleLabel(symbol: "message.fill", title: "메시지") }
-                .disabled(contact.phones.isEmpty)
-                Button { memoRequest += 1 } label: { CircleLabel(symbol: "square.and.pencil", title: "메모") }
-                Button(action: toggleFavorite) {
-                    CircleLabel(symbol: isFavorite ? "star.fill" : "star", title: "즐겨찾기",
-                                symbolColor: isFavorite ? .yellow : .primary)
+    private var actionBar: some View {
+        HStack(alignment: .top, spacing: 28) {
+            Button {
+                if contact.phones.count > 1 {
+                    showMessagePicker = true
+                } else if let phone = contact.phones.first {
+                    message(phone)
                 }
-                .accessibilityLabel(isFavorite ? L("즐겨찾기에서 제거") : L("즐겨찾기에 추가"))
-            }
-            GridRow {
-                Button { showTagEditor = true } label: { CircleLabel(symbol: "tag.fill", title: "태그") }
-                Button {
-                    // 탭하면 첫 번호로 바로 건다. 다른 번호는 길게 눌러 고른다.
-                    if let phone = contact.phones.first { call(phone) }
-                } label: { CircleLabel(symbol: "phone.fill", title: "전화", fill: Color.callGreen) }
-                .disabled(contact.phones.isEmpty)
-                .contextMenu {
-                    if contact.phones.count > 1 {
-                        ForEach(contact.phones, id: \.self) { phone in
-                            Button("\(phone.label) \(phone.display)") { call(phone) }
-                        }
+            } label: { CircleLabel(symbol: "message.fill", title: "메시지") }
+            .disabled(contact.phones.isEmpty)
+            Button {
+                // 탭하면 첫 번호로 바로 건다. 다른 번호는 길게 눌러 고른다.
+                if let phone = contact.phones.first { call(phone) }
+            } label: { CircleLabel(symbol: "phone.fill", title: "전화", fill: Color.callGreen) }
+            .disabled(contact.phones.isEmpty)
+            .contextMenu {
+                if contact.phones.count > 1 {
+                    ForEach(contact.phones, id: \.self) { phone in
+                        Button("\(phone.label) \(phone.display)") { call(phone) }
                     }
                 }
-                ShareLink(item: ([contact.name] + contact.phones.map(\.number)).joined(separator: "\n")) {
-                    CircleLabel(symbol: "square.and.arrow.up", title: "공유")
-                }
             }
+            Button { memoRequest += 1 } label: { CircleLabel(symbol: "square.and.pencil", title: "메모") }
         }
         .buttonStyle(PressDimStyle())
-        .padding(.top, 8)
+        .padding(.top, 14)
         .padding(.bottom, 8)
     }
 
@@ -346,7 +343,6 @@ private struct CircleLabel: View {
     let symbol: String
     let title: LocalizedStringKey
     var fill: Color?
-    var symbolColor: Color = .primary
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.colorScheme) private var colorScheme
 
@@ -354,7 +350,7 @@ private struct CircleLabel: View {
         VStack(spacing: 8) {
             Image(systemName: symbol)
                 .font(.system(size: 28, weight: .semibold))
-                .foregroundStyle(fill == nil ? symbolColor : .white)
+                .foregroundStyle(fill == nil ? Color.primary : .white)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 76, height: 76)
                 .background { circle }
