@@ -25,8 +25,8 @@ enum AppTheme: String, CaseIterable, Identifiable {
 
 /// iPhone 기본 전화 앱의 다크 배경: 남색 바탕에 양 모서리로 갈색 빛이 번진다.
 struct PhoneDarkBackground: View {
-    private static let navy = Color(red: 0.15, green: 0.18, blue: 0.27)
-    private static let deepNavy = Color(red: 0.11, green: 0.13, blue: 0.20)
+    private static let navy = Color(red: 0.14, green: 0.18, blue: 0.27)
+    private static let deepNavy = Color(red: 0.13, green: 0.17, blue: 0.25)
     // 모서리 빛 위에서도 보조 글자 대비 4.5:1을 지키는 밝기
     private static let warm = Color(red: 0.32, green: 0.20, blue: 0.09)
 

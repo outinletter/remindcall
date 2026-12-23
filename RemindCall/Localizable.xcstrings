@@ -1,6 +1,50 @@
 {
   "sourceLanguage": "ko",
   "strings": {
+    "띠 정보 표시": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Chinese zodiac"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "干支を表示"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示生肖"
+          }
+        }
+      }
+    },
+    "끄면 띠 대신 서양 별자리를 보여 줍니다.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When off, Western star signs are shown instead of the Chinese zodiac."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフにすると干支の代わりに星座を表示します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭后显示星座而非生肖。"
+          }
+        }
+      }
+    },
     "%@ 생일이에요": {
       "localizations": {
         "ja": {

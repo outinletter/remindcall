@@ -123,16 +123,16 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: 띠·명리
+    // MARK: 띠·별자리
 
     private var sajuSection: some View {
         Section {
-            Toggle("띠·명리 정보 표시", isOn: Binding(get: { SajuSetting.shared.isOn },
+            Toggle("띠 정보 표시", isOn: Binding(get: { SajuSetting.shared.isOn },
                                               set: { SajuSetting.shared.isOn = $0 }))
         } header: {
             Text("표시")
         } footer: {
-            Text("끄면 띠와 사주 대신 서양 별자리를 보여 줍니다.")
+            Text("끄면 띠 대신 서양 별자리를 보여 줍니다.")
         }
     }
 

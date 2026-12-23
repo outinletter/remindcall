@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// 아이폰 통화 화면 배치: 위에 이름·번호, 가운데 카드, 아래 액션 버튼.
+/// 아이폰 통화 화면 배치와 배경: 위에 번호·이름, 가운데 카드, 아래 3×2 원형 버튼. 테마와 관계없이 어둡다.
 /// 실제 통화는 시스템 전화 앱이 처리한다. (음소거·키패드 같은 통화 제어 버튼은 두지 않는다.)
 struct CallCardView: View {
     let contact: ContactInfo
@@ -9,7 +9,6 @@ struct CallCardView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Environment(\.openURL) private var openURL
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @Query private var notes: [ContactNote]
@@ -51,14 +50,7 @@ struct CallCardView: View {
 
     var body: some View {
         ZStack {
-            if colorScheme == .dark {
-                PhoneDarkBackground()
-            } else {
-                LinearGradient(colors: [contact.tint.opacity(0.35), Color(.systemBackground)],
-                               startPoint: .top, endPoint: .center)
-                    .background(Color(.systemBackground))
-                    .ignoresSafeArea()
-            }
+            PhoneDarkBackground()
 
             VStack(spacing: 0) {
                 topBar
@@ -67,21 +59,17 @@ struct CallCardView: View {
                     VStack(spacing: 0) {
                     header
                     VStack(spacing: 14) {
-                        PhoneCard(phones: contact.phones, onCall: call)
-                        if SajuSetting.shared.isOn {
-                            if let info = BirthInfo(contact.birthday) { BirthInfoCard(info: info, lunar: contact.lunarEquivalent) }
-                        } else if let birthday = contact.birthday, let sign = StarSign(birthday) {
-                            StarSignCard(sign: sign, info: BirthInfo(birthday), lunar: contact.lunarEquivalent)
-                        }
                         MemoCard(notes: notes, draft: $memoDraft, focused: $memoFocused,
                                  onDelete: { context.delete($0) }, onSave: saveMemo)
                             .id("memo")
-                        TagCard(tags: tags, onEdit: { showTagEditor = true })
-                        HistoryCard(calls: calls)
+                        // 번호가 하나면 위 머리말에 보이므로, 여러 개일 때만 목록을 둔다.
+                        if contact.phones.count > 1 { PhoneCard(phones: contact.phones, onCall: call) }
+                        if !tags.isEmpty { TagCard(tags: tags, onEdit: { showTagEditor = true }) }
+                        if !calls.isEmpty { HistoryCard(calls: calls) }
                     }
                     .padding(.horizontal, 16)
-                    .padding(.top, 12)
-                    .padding(.bottom, 44)
+                    .padding(.top, 20)
+                    .padding(.bottom, 24)
                     }
                     .background(GeometryReader { proxy in
                         Color.clear.preference(key: ScrollOffsetKey.self,
@@ -98,11 +86,12 @@ struct CallCardView: View {
                 }
                 }
                 // 입력 중에는 키보드 위 공간을 메모에 쓴다.
-                if !memoFocused { actionBar }
+                if !memoFocused { actionGrid }
             }
         }
         .offset(dragOffset)
-        .background(Color(.systemBackground).ignoresSafeArea())
+        .background(Color.black.ignoresSafeArea())
+        .preferredColorScheme(.dark)
         .simultaneousGesture(dismissGesture)
         .sensoryFeedback(.success, trigger: notes.count) { old, new in new > old }
         .sensoryFeedback(.impact, trigger: isFavorite)
@@ -139,88 +128,75 @@ struct CallCardView: View {
         context.insert(ContactNote(phoneKey: contact.primaryKey, body: text))
     }
 
-    /// 이름 아래에 생일·띠(또는 별자리)·D-day를 알약 모양으로 요약한다.
-    private var heroChips: some View {
-        let chips = heroChipItems
-        return Group {
-            if !chips.isEmpty {
-                FlowLayout(spacing: 8) {
-                    ForEach(Array(chips.enumerated()), id: \.offset) { _, chip in
-                        HStack(spacing: 4) {
-                            if let icon = chip.icon { Text(verbatim: icon).accessibilityHidden(true) }
-                            Text(verbatim: chip.text)
-                        }
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(chip.urgent ? Color.primary : Color.primary.opacity(0.85))
-                        .padding(.horizontal, 12).padding(.vertical, 6)
-                        .background(chip.urgent ? Color.orange.opacity(0.28) : Color.primary.opacity(0.08), in: Capsule())
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-                .padding(.top, 4)
-            }
-        }
-    }
-
-    private var heroChipItems: [(icon: String?, text: String, urgent: Bool)] {
-        var items: [(icon: String?, text: String, urgent: Bool)] = []
-        let locale = LanguageManager.shared.locale
-        if let next = contact.nextBirthday {
-            if let b = contact.birthday, let y = b.year, y > 1900, let m = b.month, let d = b.day {
-                items.append((nil, "\(y).\(m).\(d)", false))
-            } else {
-                items.append((nil, next.date.formatted(.dateTime.month().day().locale(locale)), false))
-            }
-            if SajuSetting.shared.isOn, let info = BirthInfo(contact.birthday) {
-                items.append((info.animal, info.animalName, false))
-            } else if let sign = StarSign(contact.birthday) {
-                items.append((sign.symbol, sign.name, false))
-            }
-            items.append((nil, next.days == 0 ? L("오늘!") : "D-\(next.days)", next.days <= 7))
-        }
-        return items
-    }
-
-    /// 닫기·공유·즐겨찾기. 스크롤 내용과 겹치지 않게 따로 한 줄을 쓴다.
+    /// 닫기. 나머지 동작은 아래 버튼에 모은다.
     private var topBar: some View {
-        HStack(spacing: 0) {
+        HStack {
             Button { dismiss() } label: { HeaderIcon(name: "chevron.down") }
                 .accessibilityLabel("닫기")
             Spacer()
-            ShareLink(item: ([contact.name] + contact.phones.map(\.number)).joined(separator: "\n")) {
-                HeaderIcon(name: "square.and.arrow.up")
-            }
-            .accessibilityLabel("공유")
-            Button(action: toggleFavorite) {
-                HeaderIcon(name: isFavorite ? "star.fill" : "star")
-                    .foregroundStyle(isFavorite ? .yellow : Color.primary.opacity(0.8))
-                    .contentTransition(.symbolEffect(.replace))
-            }
-            .accessibilityLabel(isFavorite ? L("즐겨찾기에서 제거") : L("즐겨찾기에 추가"))
         }
-        .foregroundStyle(Color.primary.opacity(0.8))
+        .foregroundStyle(.primary)
         .padding(.horizontal, 12)
         .padding(.top, 4)
     }
 
+    /// 통화 화면처럼 작은 번호 줄 아래에 큰 이름, 그 아래 회사·생일·마지막 연락.
     private var header: some View {
         VStack(spacing: 6) {
-            AvatarView(contact: contact, size: 88)
-                .padding(.top, 4)
-            Text(contact.name)
-                .font(.largeTitle.weight(.semibold))
-                .multilineTextAlignment(.center)
-            if !contact.company.isEmpty {
-                Text(contact.company).font(.subheadline).foregroundStyle(.secondary)
+            if let phone = contact.phones.first {
+                Text(verbatim: "\(phone.label) \(phone.display)")
+                    .font(.title3.weight(.medium))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.softText)
+                    .contextMenu {
+                        Button("번호 복사", systemImage: "doc.on.doc") { ContactActions.copy(phone.number) }
+                    }
             }
-            heroChips
+            Text(contact.name)
+                .font(.largeTitle.bold())
+                .accessibilityAddTraits(.isHeader)
+            if !contact.company.isEmpty {
+                Text(contact.company).font(.body).foregroundStyle(Color.softText)
+            }
+            birthdayLines
+                .padding(.top, 8)
             Text(lastContact.map { L("마지막 연락 \($0.formatted(.relative(presentation: .named).locale(LanguageManager.shared.locale)))") } ?? L("아직 연락 기록 없음"))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
+        .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 24)
-        .padding(.bottom, 8)
+        .padding(.top, 12)
+    }
+
+    /// 출생 연도가 있으면 생년월일, 없으면 다가오는 생일의 월·일
+    private func birthDateText(_ next: Date, locale: Locale) -> String {
+        if let b = contact.birthday, let y = b.year, y > 1900, let m = b.month, let d = b.day { return "\(y).\(m).\(d)" }
+        return next.formatted(.dateTime.month().day().locale(locale))
+    }
+
+    /// 첫 줄: 생년월일·음력, 둘째 줄: 띠(별자리)·D-day
+    @ViewBuilder
+    private var birthdayLines: some View {
+        if let next = contact.nextBirthday {
+            let locale = LanguageManager.shared.locale
+            let kind: String? = if SajuSetting.shared.isOn, let info = BirthInfo(contact.birthday) {
+                "\(info.animal) \(info.animalName)"
+            } else {
+                StarSign(contact.birthday).map { "\($0.symbol) \($0.name)" }
+            }
+            VStack(spacing: 4) {
+                Text(verbatim: [birthDateText(next.date, locale: locale), contact.lunarEquivalent?.text].compactMap { $0 }.joined(separator: " · "))
+                HStack(spacing: 6) {
+                    if let kind { Text(verbatim: kind + " ·") }
+                    Text(verbatim: next.days == 0 ? L("오늘!") : "D-\(next.days)")
+                        .foregroundStyle(next.days <= 7 ? Color.urgent : Color.primary)
+                }
+            }
+            .font(.subheadline.weight(.medium))
+            .accessibilityElement(children: .combine)
+        }
     }
 
     private var dismissGesture: some Gesture {
@@ -265,34 +241,46 @@ struct CallCardView: View {
         }
     }
 
-    private var actionBar: some View {
-        HStack(spacing: 36) {
-            ActionButton(symbol: "message.fill", title: "메시지", tint: Color.primary.opacity(0.18), symbolColor: .primary) {
-                if contact.phones.count > 1 {
-                    showMessagePicker = true
-                } else if let phone = contact.phones.first {
-                    message(phone)
+    private var actionGrid: some View {
+        Grid(horizontalSpacing: 28, verticalSpacing: 20) {
+            GridRow {
+                Button {
+                    if contact.phones.count > 1 {
+                        showMessagePicker = true
+                    } else if let phone = contact.phones.first {
+                        message(phone)
+                    }
+                } label: { CircleLabel(symbol: "message.fill", title: "메시지") }
+                .disabled(contact.phones.isEmpty)
+                Button { memoRequest += 1 } label: { CircleLabel(symbol: "square.and.pencil", title: "메모") }
+                Button(action: toggleFavorite) {
+                    CircleLabel(symbol: isFavorite ? "star.fill" : "star", title: "즐겨찾기",
+                                symbolColor: isFavorite ? .yellow : .white)
                 }
+                .accessibilityLabel(isFavorite ? L("즐겨찾기에서 제거") : L("즐겨찾기에 추가"))
             }
-            .disabled(contact.phones.isEmpty)
-            ActionButton(symbol: "phone.fill", title: "전화", tint: Color.callGreen, size: 76) {
-                // 탭하면 첫 번호로 바로 건다. 다른 번호는 길게 눌러 고른다.
-                if let phone = contact.phones.first { call(phone) }
-            }
-            .disabled(contact.phones.isEmpty)
-            .contextMenu {
-                if contact.phones.count > 1 {
-                    ForEach(contact.phones, id: \.self) { phone in
-                        Button("\(phone.label) \(phone.display)") { call(phone) }
+            GridRow {
+                Button { showTagEditor = true } label: { CircleLabel(symbol: "tag.fill", title: "태그") }
+                Button {
+                    // 탭하면 첫 번호로 바로 건다. 다른 번호는 길게 눌러 고른다.
+                    if let phone = contact.phones.first { call(phone) }
+                } label: { CircleLabel(symbol: "phone.fill", title: "전화", fill: Color.callGreen) }
+                .disabled(contact.phones.isEmpty)
+                .contextMenu {
+                    if contact.phones.count > 1 {
+                        ForEach(contact.phones, id: \.self) { phone in
+                            Button("\(phone.label) \(phone.display)") { call(phone) }
+                        }
                     }
                 }
-            }
-            ActionButton(symbol: "square.and.pencil", title: "메모", tint: Color.primary.opacity(0.18), symbolColor: .primary) {
-                memoRequest += 1
+                ShareLink(item: ([contact.name] + contact.phones.map(\.number)).joined(separator: "\n")) {
+                    CircleLabel(symbol: "square.and.arrow.up", title: "공유")
+                }
             }
         }
-        .padding(.top, 10)
-        .padding(.bottom, 0)
+        .buttonStyle(PressDimStyle())
+        .padding(.top, 8)
+        .padding(.bottom, 8)
     }
 
     /// 시스템 메시지 앱으로 넘긴다(앱은 문자를 읽거나 보내지 않는다).
@@ -314,29 +302,44 @@ private struct ScrollOffsetKey: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
 
-private struct ActionButton: View {
+/// 통화 화면의 원형 버튼: 유리 원(또는 색 원) 아래에 이름.
+private struct CircleLabel: View {
     let symbol: String
     let title: LocalizedStringKey
-    let tint: Color
-    var size: CGFloat = 64
+    var fill: Color?
     var symbolColor: Color = .white
-    let action: () -> Void
-    @ScaledMetric(relativeTo: .title2) private var iconScale: CGFloat = 1
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
-        VStack(spacing: 6) {
-            Button(action: action) {
-                Image(systemName: symbol)
-                    .font(.system(size: size * 0.36 * min(iconScale, 1.3), weight: .semibold))
-                    .foregroundStyle(symbolColor)
-                    .frame(width: size, height: size)
-                    .background(tint, in: Circle())
-            }
-            .accessibilityLabel(Text(title))
-            Text(title).font(.footnote).foregroundStyle(Color.softText)
-                .accessibilityHidden(true)
+        VStack(spacing: 8) {
+            Image(systemName: symbol)
+                .font(.system(size: 28, weight: .semibold))
+                .foregroundStyle(symbolColor)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 76, height: 76)
+                .background { circle }
+            Text(title).font(.subheadline).foregroundStyle(.white)
         }
+        .frame(minWidth: 84)
+        .contentShape(Rectangle())
         .opacity(isEnabled ? 1 : 0.4) // 번호가 없으면 흐리게
+    }
+
+    @ViewBuilder
+    private var circle: some View {
+        if let fill {
+            Circle().fill(fill)
+        } else if #available(iOS 26.0, *) {
+            Circle().fill(.clear).glassEffect(.regular, in: .circle)
+        } else {
+            Circle().fill(.white.opacity(0.14))
+                .overlay(Circle().strokeBorder(.white.opacity(0.2)))
+        }
+    }
+}
+
+private struct PressDimStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.brightness(configuration.isPressed ? 0.25 : 0)
     }
 }
