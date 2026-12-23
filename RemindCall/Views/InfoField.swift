@@ -105,21 +105,6 @@ struct FieldSettingsView<Preview: View>: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-            // 항목을 바꾸는 동안 결과가 계속 보이도록 미리보기는 위에 고정한다.
-            // 손쉬운 사용 큰 글자에서는 자리가 모자라 목록과 함께 스크롤한다.
-            if !typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("미리보기")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .padding(.leading, 16)
-                        .accessibilityAddTraits(.isHeader)
-                    previewCard
-                }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-            }
             List {
                 if typeSize.isAccessibilitySize {
                     Section("미리보기") {
@@ -143,8 +128,9 @@ struct FieldSettingsView<Preview: View>: View {
                             }
                             .buttonStyle(.borderless)
                             .accessibilityLabel(L("\(field.title) 숨기기"))
-                            Label(field.title, systemImage: field.symbol)
+                            fieldLabel(field)
                         }
+                        .listRowInsets(Self.rowInsets)
                     }
                     .onMove(perform: moveVisible)
                 } header: {
@@ -164,8 +150,9 @@ struct FieldSettingsView<Preview: View>: View {
                                 }
                                 .buttonStyle(.borderless)
                                 .accessibilityLabel(L("\(field.title) 표시하기"))
-                                Label(field.title, systemImage: field.symbol).foregroundStyle(.secondary)
+                                fieldLabel(field).foregroundStyle(.secondary)
                             }
+                            .listRowInsets(Self.rowInsets)
                         }
                     }
                 }
@@ -191,9 +178,26 @@ struct FieldSettingsView<Preview: View>: View {
                 }
             }
             .environment(\.editMode, .constant(.active))
+            .environment(\.defaultMinListRowHeight, 48)
+            .listSectionSpacing(.compact)
             .contentMargins(.top, 8, for: .scrollContent)
+            // 항목을 바꾸는 동안 결과가 계속 보이도록 미리보기는 제목 줄 바로 아래에 고정한다.
+            // 손쉬운 사용 큰 글자에서는 자리가 모자라 목록과 함께 스크롤한다.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if !typeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("미리보기")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .padding(.leading, 16)
+                            .accessibilityAddTraits(.isHeader)
+                        previewCard
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .background(Color(.systemGroupedBackground))
+                }
             }
-            .background(Color(.systemGroupedBackground))
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -201,6 +205,17 @@ struct FieldSettingsView<Preview: View>: View {
             }
         }
         .presentationDetents([.large])
+    }
+
+    /// 44pt 버튼이 있어 위아래 여백은 최소로 둔다.
+    private static var rowInsets: EdgeInsets { EdgeInsets(top: 2, leading: 8, bottom: 2, trailing: 16) }
+
+    private func fieldLabel(_ field: InfoField) -> some View {
+        Label {
+            Text(field.title)
+        } icon: {
+            Image(systemName: field.symbol).foregroundStyle(.secondary)
+        }
     }
 
     private var previewCard: some View {
