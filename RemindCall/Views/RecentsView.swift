@@ -9,7 +9,7 @@ struct RecentsView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ScaledMetric(relativeTo: .body) private var detailRowHeight: CGFloat = 38
+    @ScaledMetric(relativeTo: .body) private var detailRowHeight: CGFloat = 44
     @State private var selection = Set<String>()
     @State private var editMode = EditMode.inactive
     @State private var confirmClear = false
@@ -176,13 +176,13 @@ struct RecentsView: View {
                                 Image(systemName: group.latest.isCall ? "phone.arrow.up.right.circle.fill" : "note.text")
                                     .font(.caption2)
                                     .symbolRenderingMode(.palette)
-                                    .foregroundStyle(.white, group.latest.isCall ? .green : .yellow)
+                                    .foregroundStyle(.white, group.latest.isCall ? Color.callGreen : .indigo)
                                     .offset(x: 3, y: 3)
                             }
                             .accessibilityHidden(true)
                     } else {
                         Image(systemName: group.latest.isCall ? "phone.arrow.up.right" : "note.text")
-                            .foregroundStyle(group.latest.isCall ? .green : .yellow)
+                            .foregroundStyle(group.latest.isCall ? Color.callGreen : .indigo)
                             .frame(width: 40)
                     }
                     VStack(alignment: .leading, spacing: 4) {
@@ -205,6 +205,9 @@ struct RecentsView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            // 통화·메모 구분 아이콘은 VoiceOver에 값으로 알린다.
+            .accessibilityValue(group.latest.isCall ? L("통화") : L("메모"))
+            .accessibilityAction(named: Text("상세 보기")) { if let contact { onSelect(contact) } }
             if !editMode.isEditing {
                 if count > 1 {
                     Button {
@@ -273,7 +276,8 @@ struct RecentsView: View {
             HStack(spacing: 10) {
                 Image(systemName: event.isCall ? "phone.arrow.up.right" : "note.text")
                     .font(.footnote)
-                    .foregroundStyle(event.isCall ? .green : .yellow)
+                    .foregroundStyle(event.isCall ? Color.callGreen : .indigo)
+                    .accessibilityLabel(event.isCall ? L("통화") : L("메모"))
                 if !event.text.isEmpty { Text(event.text).font(.listBody).foregroundStyle(.secondary).lineLimit(2) }
                 Spacer()
                 if !event.isCall { Text(Self.timeText(event.date)).font(.listMeta).foregroundStyle(.secondary) }

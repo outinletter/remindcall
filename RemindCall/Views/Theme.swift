@@ -27,15 +27,21 @@ enum AppTheme: String, CaseIterable, Identifiable {
 struct PhoneDarkBackground: View {
     private static let navy = Color(red: 0.15, green: 0.18, blue: 0.27)
     private static let deepNavy = Color(red: 0.11, green: 0.13, blue: 0.20)
-    private static let warm = Color(red: 0.42, green: 0.26, blue: 0.10)
+    // 모서리 빛 위에서도 보조 글자 대비 4.5:1을 지키는 밝기
+    private static let warm = Color(red: 0.32, green: 0.20, blue: 0.09)
+
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         ZStack {
             LinearGradient(colors: [Self.navy, Self.deepNavy], startPoint: .top, endPoint: .bottom)
-            RadialGradient(colors: [Self.warm.opacity(0.9), .clear],
-                           center: .topTrailing, startRadius: 0, endRadius: 520)
-            RadialGradient(colors: [Self.warm.opacity(0.8), .clear],
-                           center: .bottomLeading, startRadius: 0, endRadius: 560)
+            // '대비 증가'를 켜면 빛 번짐 없이 남색만 깐다.
+            if contrast != .increased {
+                RadialGradient(colors: [Self.warm.opacity(0.85), .clear],
+                               center: .topTrailing, startRadius: 0, endRadius: 520)
+                RadialGradient(colors: [Self.warm.opacity(0.75), .clear],
+                               center: .bottomLeading, startRadius: 0, endRadius: 560)
+            }
         }
         .ignoresSafeArea()
     }

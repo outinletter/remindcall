@@ -46,14 +46,16 @@ struct RootView: View {
     }
 
     private var birthdaysToday: Int {
-        store.contacts.filter { $0.nextBirthday?.days == 0 }.count
+        // 배지를 누르면 보이는 것과 맞도록 즐겨찾기만 센다.
+        let favoriteKeys = Set(profiles.filter(\.isFavorite).map(\.phoneKey))
+        return store.contacts.filter { $0.nextBirthday?.days == 0 && $0.allKeys.contains(where: favoriteKeys.contains) }.count
     }
 
     var body: some View {
         TabView(selection: $tab) {
             FavoritesView(store: store) { selected = $0 }
                 .tabItem { Label("즐겨찾기", systemImage: "star.fill") }
-                .badge(birthdaysToday) // 오늘 생일인 사람 수
+                .badge(birthdaysToday) // 오늘 생일인 즐겨찾기 수
                 .tag(Tab.favorites)
             RecentsView(store: store) { selected = $0 }
                 .tabItem { Label("최근", systemImage: "clock.fill") }

@@ -91,7 +91,7 @@ struct KeypadView: View {
             HStack {
                 Spacer(minLength: 44)
                 Text(number.isEmpty ? " " : Self.formatted(number))
-                    .font(.system(size: min(numberFontSize, 48), weight: .light, design: .rounded))
+                    .font(.system(size: min(numberFontSize, 48), weight: .regular, design: .rounded))
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
@@ -169,7 +169,7 @@ struct KeypadView: View {
 
         func body(content: Content) -> some View {
             content
-                .brightness(pressed ? 0.25 : 0)
+                .modifier(KeyPressEffect(isPressed: pressed))
                 .contentShape(Circle())
                 .onTapGesture(perform: tap)
                 .onLongPressGesture(minimumDuration: 0.5, perform: hold) { pressed = $0 }
@@ -189,6 +189,7 @@ struct KeypadView: View {
                 if labelEnabled, LabelDirectory.e164(number) != nil {
                     Button("이 번호에 이름표 달기") { showLabelEditor = true }
                         .font(.footnote.weight(.semibold))
+                        .frame(minHeight: 44)
                 }
             }
             .padding(.bottom, 12)
@@ -226,7 +227,7 @@ struct KeypadView: View {
                     .font(.system(size: size * (key == "*" ? 0.57 : 0.46), weight: .regular))
                     .offset(y: key == "*" ? 6 : 0)
                 if let sub = Self.letters[key] {
-                    Text(sub).font(.system(size: 10, weight: .bold)).tracking(2)
+                    Text(sub).font(.system(size: 11, weight: .bold)).tracking(2)
                 }
             }
             .foregroundStyle(.primary)
@@ -247,7 +248,17 @@ struct KeypadView: View {
 
     private struct KeyPressStyle: ButtonStyle {
         func makeBody(configuration: Configuration) -> some View {
-            configuration.label.brightness(configuration.isPressed ? 0.25 : 0)
+            configuration.label.modifier(KeyPressEffect(isPressed: configuration.isPressed))
+        }
+    }
+
+    /// 눌림 표시: 어두운 화면에서는 밝게, 밝은 화면에서는 어둡게(밝은 키는 더 밝혀도 안 보인다).
+    private struct KeyPressEffect: ViewModifier {
+        let isPressed: Bool
+        @Environment(\.colorScheme) private var colorScheme
+
+        func body(content: Content) -> some View {
+            content.brightness(isPressed ? (colorScheme == .dark ? 0.25 : -0.12) : 0)
         }
     }
 

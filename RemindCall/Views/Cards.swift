@@ -40,7 +40,7 @@ struct PhoneCard: View {
                         Spacer()
                         Image(systemName: "phone.circle.fill")
                             .font(.title)
-                            .foregroundStyle(.green)
+                            .foregroundStyle(Color.callGreen)
                     }
                 }
                 .buttonStyle(.plain)
@@ -256,7 +256,7 @@ struct HistoryCard: View {
                     VStack(alignment: .leading, spacing: rowSpacing) {
                         ForEach(calls) { log in
                             HStack {
-                                Image(systemName: "phone.arrow.up.right").foregroundStyle(.green)
+                                Image(systemName: "phone.arrow.up.right").foregroundStyle(Color.callGreen)
                                 Text(log.calledAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: LanguageManager.shared.locale)))
                             }
                             .frame(minHeight: rowHeight, alignment: .leading)

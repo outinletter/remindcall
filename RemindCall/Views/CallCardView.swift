@@ -322,6 +322,7 @@ private struct ActionButton: View {
     var symbolColor: Color = .white
     let action: () -> Void
     @ScaledMetric(relativeTo: .title2) private var iconScale: CGFloat = 1
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         VStack(spacing: 6) {
@@ -336,5 +337,6 @@ private struct ActionButton: View {
             Text(title).font(.footnote).foregroundStyle(Color.softText)
                 .accessibilityHidden(true)
         }
+        .opacity(isEnabled ? 1 : 0.4) // 번호가 없으면 흐리게
     }
 }
