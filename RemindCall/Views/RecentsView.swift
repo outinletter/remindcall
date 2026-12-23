@@ -17,6 +17,7 @@ struct RecentsView: View {
     private enum Filter { case all, calls, notes }
     @Query(sort: \CallLog.calledAt, order: .reverse) private var calls: [CallLog]
     @Query(sort: \ContactNote.createdAt, order: .reverse) private var notes: [ContactNote]
+    @Query(filter: #Predicate<ContactProfile> { $0.isFavorite }) private var favorites: [ContactProfile]
 
     private struct Event: Identifiable {
         let id: String
@@ -198,8 +199,22 @@ struct RecentsView: View {
                 }
             }
         }
-        .contextMenu {
-            if let contact { Button { onSelect(contact) } label: { Label("상세 보기", systemImage: "person.text.rectangle") } }
+        .modifier(RecentMenu(contact: contact, favoriteKeys: Set(favorites.map(\.phoneKey)), onSelect: onSelect))
+    }
+
+    /// 즐겨찾기 탭과 같은 길게 누르기 메뉴. 연락처에 없는 번호에는 메뉴가 없다.
+    private struct RecentMenu: ViewModifier {
+        let contact: ContactInfo?
+        let favoriteKeys: Set<String>
+        let onSelect: (ContactInfo) -> Void
+
+        func body(content: Content) -> some View {
+            if let contact {
+                content.contactMenu(contact, isFavorite: contact.allKeys.contains(where: favoriteKeys.contains),
+                                    onOpen: { onSelect(contact) })
+            } else {
+                content
+            }
         }
     }
 
