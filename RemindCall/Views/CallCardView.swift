@@ -10,6 +10,7 @@ struct CallCardView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @Query private var notes: [ContactNote]
@@ -147,9 +148,12 @@ struct CallCardView: View {
         .padding(.top, 4)
     }
 
-    /// 통화 화면처럼 작은 번호 줄 아래에 큰 이름, 그 아래 회사·생일·마지막 연락.
+    /// 큰 이름이 맨 위, 그 아래 번호·회사, 생일 타일 3칸, 마지막 연락.
     private var header: some View {
         VStack(spacing: 6) {
+            Text(contact.name)
+                .font(.largeTitle.bold())
+                .accessibilityAddTraits(.isHeader)
             if let phone = contact.phones.first {
                 Text(verbatim: "\(phone.label) \(phone.display)")
                     .font(.title3.weight(.medium))
@@ -159,50 +163,52 @@ struct CallCardView: View {
                         Button("번호 복사", systemImage: "doc.on.doc") { ContactActions.copy(phone.number) }
                     }
             }
-            Text(contact.name)
-                .font(.largeTitle.bold())
-                .accessibilityAddTraits(.isHeader)
             if !contact.company.isEmpty {
                 Text(contact.company).font(.body).foregroundStyle(Color.softText)
             }
-            birthdayLines
-                .padding(.top, 8)
+            birthdayTiles
+                .padding(.top, 10)
             Text(lastContact.map { L("마지막 연락 \($0.formatted(.relative(presentation: .named).locale(LanguageManager.shared.locale)))") } ?? L("아직 연락 기록 없음"))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+                .padding(.top, 4)
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, 24)
-        .padding(.top, 12)
+        .padding(.horizontal, 16)
+        .padding(.top, 4)
     }
 
-    /// 출생 연도가 있으면 생년월일, 없으면 다가오는 생일의 월·일
-    private func birthDateText(_ next: Date, locale: Locale) -> String {
-        if let b = contact.birthday, let y = b.year, y > 1900, let m = b.month, let d = b.day { return "\(y).\(m).\(d)" }
-        return next.formatted(.dateTime.month().day().locale(locale))
-    }
-
-    /// 첫 줄: 생년월일·음력, 둘째 줄: 띠(별자리)·D-day
+    /// 생일(음력) · 나이(띠/별자리) · 남은 날. 출생 연도가 없으면 나이 칸에는 띠/별자리만 둔다.
     @ViewBuilder
-    private var birthdayLines: some View {
-        if let next = contact.nextBirthday {
-            let locale = LanguageManager.shared.locale
+    private var birthdayTiles: some View {
+        if let next = contact.nextBirthday, let month = contact.birthday?.month, let day = contact.birthday?.day {
+            let year = contact.birthday?.year.flatMap { $0 > 1900 ? $0 : nil }
+            let age = year.flatMap {
+                Calendar.current.dateComponents([.year], from: DateComponents(year: $0, month: month, day: day),
+                                                to: Calendar.current.dateComponents([.year, .month, .day], from: .now)).year
+            }
             let kind: String? = if SajuSetting.shared.isOn, let info = BirthInfo(contact.birthday) {
                 "\(info.animal) \(info.animalName)"
             } else {
                 StarSign(contact.birthday).map { "\($0.symbol) \($0.name)" }
             }
-            VStack(spacing: 4) {
-                Text(verbatim: [birthDateText(next.date, locale: locale), contact.lunarEquivalent?.text].compactMap { $0 }.joined(separator: " · "))
-                HStack(spacing: 6) {
-                    if let kind { Text(verbatim: kind + " ·") }
-                    Text(verbatim: next.days == 0 ? L("오늘!") : "D-\(next.days)")
-                        .foregroundStyle(next.days <= 7 ? Color.urgent : Color.primary)
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: 8))
+                : AnyLayout(HStackLayout(spacing: 8))
+            layout {
+                BirthTile(title: L("생일") + (year.map { " \($0)" } ?? ""),
+                          value: "\(month).\(day)", detail: contact.lunarEquivalent?.text)
+                if let age {
+                    BirthTile(title: L("나이"), value: "\(age)", detail: kind)
+                } else if let kind {
+                    BirthTile(title: SajuSetting.shared.isOn && year != nil ? L("띠") : L("별자리"), value: kind, detail: nil)
                 }
+                BirthTile(title: L("남은 날"), value: next.days == 0 ? L("오늘!") : "\(next.days)",
+                          detail: next.days == 0 ? nil : L("unit.days"),
+                          urgent: next.days <= 7)
             }
-            .font(.subheadline.weight(.medium))
-            .accessibilityElement(children: .combine)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -307,6 +313,32 @@ struct CallCardView: View {
 private struct ScrollOffsetKey: PreferenceKey {
     static var defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
+/// 생일 정보 한 칸: 작은 제목, 큰 값, 작은 설명
+private struct BirthTile: View {
+    let title: String
+    let value: String
+    let detail: String?
+    var urgent = false
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Text(verbatim: title).font(.footnote).foregroundStyle(Color.softText)
+            Text(verbatim: value)
+                .font(.title2.weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(urgent ? Color.urgent : Color.primary)
+            if let detail { Text(verbatim: detail).font(.footnote).foregroundStyle(Color.softText) }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
 }
 
 /// 통화 화면의 원형 버튼: 유리 원(또는 색 원) 아래에 이름.
