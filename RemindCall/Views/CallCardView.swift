@@ -74,7 +74,7 @@ struct CallCardView: View {
                         // 번호가 하나면 위 머리말에 보이므로, 여러 개일 때만 목록을 둔다.
                         if contact.phones.count > 1 { PhoneCard(phones: contact.phones, onCall: call) }
                         TagCard(tags: tags, onEdit: { showTagEditor = true })
-                        if !calls.isEmpty { HistoryCard(calls: calls) }
+                        if !calls.isEmpty { HistoryCard(calls: calls, onDelete: { context.delete($0) }) }
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 32)

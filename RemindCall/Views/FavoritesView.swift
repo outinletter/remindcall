@@ -67,7 +67,7 @@ struct FavoritesView: View {
                 unmatchedList
                     .listRowSeparator(.hidden)
                 if !favoriteContacts.isEmpty, !editMode.isEditing {
-                    ListHint(text: "누르면 전화, 길게 누르면 상세 보기·메뉴")
+                    ListHint(text: "누르면 전화, ⓘ로 상세 보기")
                 }
             }
             .listStyle(.plain)
@@ -117,7 +117,7 @@ struct FavoritesView: View {
             let fields = InfoField.visible(orderRaw: orderRaw, enabledRaw: enabledRaw)
             ForEach(contacts) { contact in
                 cardButton(contact, fields: fields, memos: memos, tagsByKey: tagsByKey, last: last)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 8))
                     .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 52 }
             }
             .onMove { from, to in
@@ -161,7 +161,8 @@ struct FavoritesView: View {
 
     private func cardButton(_ contact: ContactInfo, fields: [InfoField], memos: [String: ContactNote],
                             tagsByKey: [String: [String]], last: [String: Date]) -> some View {
-        // 탭하면 바로 전화(번호가 없으면 상세 카드). 상세 카드는 길게 눌러 연다.
+        // 전화 앱처럼: 행을 누르면 바로 전화(번호가 없으면 상세 카드), ⓘ는 상세 카드.
+        HStack(spacing: 4) {
         Button {
             guard !editMode.isEditing else { return }
             if let phone = contact.phones.first {
@@ -179,6 +180,14 @@ struct FavoritesView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAction(named: Text("상세 보기")) { onSelect(contact) }
+        if !editMode.isEditing {
+            Button { onSelect(contact) } label: {
+                HeaderIcon(name: "info.circle").foregroundStyle(Color.accentColor)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L("상세 보기"))
+        }
+        }
         .contactMenu(contact, isFavorite: true, swipe: true, onOpen: { onSelect(contact) })
     }
 

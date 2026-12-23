@@ -89,7 +89,7 @@ struct MemoCard: View {
                     .disabled(!canSave)
                 }
             }
-            ForEach(notes.prefix(5)) { note in
+            ForEach(notes) { note in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(note.body)
                     Text(note.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: LanguageManager.shared.locale)))
@@ -137,6 +137,7 @@ struct TagCard: View {
 
 struct HistoryCard: View {
     let calls: [CallLog]
+    let onDelete: (CallLog) -> Void
     @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 26
     private let rowSpacing: CGFloat = 6
 
@@ -154,8 +155,12 @@ struct HistoryCard: View {
                                 Image(systemName: "phone.arrow.up.right").foregroundStyle(Color.callGreen)
                                 Text(log.calledAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: LanguageManager.shared.locale)))
                             }
-                            .frame(minHeight: rowHeight, alignment: .leading)
+                            .frame(maxWidth: .infinity, minHeight: rowHeight, alignment: .leading)
+                            .contentShape(Rectangle())
                             .accessibilityElement(children: .combine)
+                            .contextMenu {
+                                Button("삭제", systemImage: "trash", role: .destructive) { onDelete(log) }
+                            }
                         }
                     }
                 }

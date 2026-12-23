@@ -8,13 +8,10 @@ struct RecentsView: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.openURL) private var openURL
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ScaledMetric(relativeTo: .body) private var detailRowHeight: CGFloat = 44
     @State private var selection = Set<String>()
     @State private var editMode = EditMode.inactive
     @State private var confirmClear = false
     @State private var filter = Filter.all
-    @State private var expanded = Set<String>()
     @State private var pendingDelete: ContactGroup?
 
     private enum Filter { case all, calls, notes }
@@ -75,23 +72,6 @@ struct RecentsView: View {
                                     }
                                     .tint(.red)
                                 }
-                            if expanded.contains(group.id), group.events.count > 1, !editMode.isEditing {
-                                // 최근 3개만 보이고 나머지는 이 안에서 스크롤
-                                ScrollView {
-                                    LazyVStack(spacing: 0) {
-                                        ForEach(group.events.prefix(30)) { event in
-                                            detailRow(event, contact: group.contact)
-                                                .contextMenu { Button("삭제", role: .destructive) { delete(event) } }
-                                            Divider().padding(.leading, 40)
-                                        }
-                                    }
-                                }
-                                .scrollBounceBehavior(.basedOnSize)
-                                .frame(maxHeight: detailRowHeight * 3)
-                                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
-                                .listRowSeparator(.hidden)
-                                .selectionDisabled()
-                            }
                         }
                         ListHint(text: "RemindCall에서 건 통화만 표시됩니다 · 부재중은 전화 앱에서")
                     }
@@ -156,15 +136,13 @@ struct RecentsView: View {
 
     private func delete(_ group: ContactGroup) {
         group.events.forEach(delete)
-        expanded.remove(group.id)
     }
 
     private func groupRow(_ group: ContactGroup) -> some View {
         let contact = group.contact
         let count = group.events.count
-        let isOpen = expanded.contains(group.id)
         let preview = group.events.first { !$0.isCall } ?? group.latest
-        // 전화 앱처럼 행을 누르면 발신, 길게 누르면 상세
+        // 전화 앱처럼 행을 누르면 발신, ⓘ를 누르면 상세
         return HStack(spacing: 0) {
             Button {
                 call(group.latest, contact: contact)
@@ -209,18 +187,12 @@ struct RecentsView: View {
             .accessibilityValue(group.latest.isCall ? L("통화") : L("메모"))
             .accessibilityAction(named: Text("상세 보기")) { if let contact { onSelect(contact) } }
             if !editMode.isEditing {
-                if count > 1 {
-                    Button {
-                        withAnimation(reduceMotion ? nil : .default) { _ = isOpen ? expanded.remove(group.id) : expanded.insert(group.id).memberAfterInsert }
-                    } label: {
-                        Image(systemName: isOpen ? "chevron.up" : "chevron.down")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
+                if let contact {
+                    Button { onSelect(contact) } label: {
+                        HeaderIcon(name: "info.circle").foregroundStyle(Color.accentColor)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(isOpen ? L("접기") : L("펼치기"))
+                    .accessibilityLabel(L("상세 보기"))
                 } else {
                     Color.clear.frame(width: 44, height: 44) // 시각 열을 맞추기 위한 자리
                 }
@@ -265,28 +237,6 @@ struct RecentsView: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityText ?? badge.text)
         }
-    }
-
-    private func detailRow(_ event: Event, contact: ContactInfo?) -> some View {
-        Button {
-            // 메모는 내용을 읽는 것이 목적이라 상세 화면을 연다.
-            if !event.isCall, let contact { onSelect(contact) }
-            else { call(event, contact: contact) }
-        } label: {
-            HStack(spacing: 10) {
-                Image(systemName: event.isCall ? "phone.arrow.up.right" : "note.text")
-                    .font(.footnote)
-                    .foregroundStyle(event.isCall ? Color.callGreen : .indigo)
-                    .accessibilityLabel(event.isCall ? L("통화") : L("메모"))
-                if !event.text.isEmpty { Text(event.text).font(.listBody).foregroundStyle(.secondary).lineLimit(2) }
-                Spacer()
-                if !event.isCall { Text(Self.timeText(event.date)).font(.listMeta).foregroundStyle(.secondary) }
-            }
-            .padding(.leading, 40)
-            .frame(minHeight: detailRowHeight)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 
     /// 전화 앱처럼: 오늘은 시각, 어제, 일주일 안은 요일, 그 전은 날짜

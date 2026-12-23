@@ -13,7 +13,7 @@
 ## 다음 할 일
 - [ ] 기기 확인: 상세 화면 배치·버튼, 닫은 뒤 밝은 테마 복귀, 메모 입력 (`Views/CallCardView.swift`)
 - [ ] 기기 확인: 즐겨찾기·연락처 표시 설정 시트(미리보기 잘림 없음, 행 높이, 순서 이동) (`Views/InfoField.swift`)
-- [ ] 기기 확인(12-23 디자인 감수분): 다크 배경 밝기, 밝은 화면 키패드 눌림, 최근 탭 메모 아이콘 색·펼친 행 높이, 즐겨찾기 배지 (`Views/Theme.swift`, `Views/KeypadView.swift`, `Views/RecentsView.swift`, `Views/RootView.swift`)
+- [ ] 기기 확인(12-23 디자인 감수분): 다크 배경 밝기, 밝은 화면 키패드 눌림, 최근 탭 메모 아이콘 색·ⓘ 버튼, 즐겨찾기 배지 (`Views/Theme.swift`, `Views/KeypadView.swift`, `Views/RecentsView.swift`, `Views/RootView.swift`)
 - [ ] 기기 확인(12-23 설치분): 연락처 검색창(제목 아래)·머리줄 여백·키보드, 다크 테마 그라데이션 가독성, 키패드 글라스, 즐겨찾기 행(편집·순서 이동) (`Views/ContactListView.swift`, `Views/Theme.swift`, `Views/KeypadView.swift`, `Views/FavoritesView.swift`)
 - [ ] 기기 확인: 통화 후 최근 목록 즉시 반영(저장+백그라운드 작업 추가, `Services/PendingCall.swift`), 인물별 음력 생일 설정(카드의 '음력 생일' → `Services/LunarBirthday.swift`, `Views/Cards.swift`) — 1.3(9)에는 미포함, 다음 버전 대상
 - [ ] 1.5 심사 결과 대응(제출 12-20). 일본어 이름·부제목(metadata-ja.md)은 승인 후 앱 정보에서 적용 검토
@@ -28,6 +28,7 @@
 - 버전·빌드 번호는 pbxproj가 아니라 archive 때 `MARKETING_VERSION=`·`CURRENT_PROJECT_VERSION=` 인자로 준다.
 
 ## 최근 변경
+- 2026-12-24 — 즐겨찾기·최근에 ⓘ(상세) 버튼, 최근 펼치기 제거(길게 누르기 메뉴는 유지), 통화 기록 한 건 삭제는 상세 카드에서, 메모 전체 표시 / iPhone 설치함, 화면 확인 전
 - 2026-12-24 — 모든 탭 머리줄 아래 여백 8→20pt / iPhone 설치함, 화면 확인 전
 - 2026-12-23 — 상세 화면에 연락처 사진 표시 복구(사진 있는 경우만) / 빌드만, 미설치
 - 2026-12-23 — 상세 하단 버튼을 메시지·전화·메모 3개로, 공유·즐겨찾기는 오른쪽 위, 태그는 태그 카드로(항상 표시), 머리말·카드 여백 확대 / iPhone 설치함, 화면 확인 전
@@ -37,4 +38,3 @@
 - 2026-12-23 — 상세 화면을 통화 화면처럼(항상 어두운 배경, 번호·이름 머리말, 3×2 원형 버튼), 명리·별자리 카드 삭제, 설정 문구 띠 정보 표시 / iPhone 설치함, 화면 확인 전
 - 2026-12-23 — 머리줄 아래 여백 8pt 추가, 연락처 검색창을 제목 줄에서 제목 아래 전체 폭으로 이동 / iPhone 설치함, 화면 확인 전
 - 2026-12-23 — 표시 설정 시트: 미리보기를 safeAreaInset으로 고정(제목 줄 밑 잘림), 항목 행 높이 축소, 항목 아이콘 보조색 / iPhone 설치함, 화면 확인 전
-- 2026-12-23 — apple-design-guide 감수: 다크 배경 대비(대비 증가 시 빛 번짐 끔), 키 눌림 표시, 44pt 터치 영역, 키패드 글꼴(light 제거·11pt), 통화·메모 아이콘 색(callGreen/indigo)+VoiceOver, 비활성 버튼 흐리게, 즐겨찾기 배지는 즐겨찾기 생일만 / iPhone 설치함, 화면 확인 전
