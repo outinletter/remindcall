@@ -161,6 +161,8 @@ struct CallCardView: View {
     /// 큰 이름이 맨 위, 그 아래 번호·회사, 생일 타일 3칸, 마지막 연락.
     private var header: some View {
         VStack(spacing: 10) {
+            // 사진이 있는 연락처만 이름 위에 보여 준다.
+            if contact.photo != nil { AvatarView(contact: contact, size: 96) }
             Text(contact.name)
                 .font(.largeTitle.bold())
                 .accessibilityAddTraits(.isHeader)
