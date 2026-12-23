@@ -67,38 +67,27 @@ struct FavoritesView: View {
                 unmatchedList
                     .listRowSeparator(.hidden)
                 if !favoriteContacts.isEmpty, !editMode.isEditing {
-                    Text("누르면 전화, 길게 누르면 상세 보기·메뉴")
-                        .font(.footnote).foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity)
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
+                    ListHint(text: "누르면 전화, 길게 누르면 상세 보기·메뉴")
                 }
             }
             .listStyle(.plain)
-            .phoneTheme()
-            .navigationTitle("즐겨찾기")
-            .environment(\.editMode, $editMode)
-            .toolbar {
+            .pageHeader("즐겨찾기") {
                 if !favoriteContacts.isEmpty {
-                    ToolbarItem(placement: .topBarLeading) { EditButton() }
+                    EditButton().frame(minWidth: 44, minHeight: 44)
+                    Spacer(minLength: 0)
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Picker("정렬", selection: $sort) {
-                            ForEach(FavoriteSort.allCases, id: \.self) { Text($0.title).tag($0) }
-                        }
-                    } label: {
-                        Image(systemName: "arrow.up.arrow.down.circle")
+                Menu {
+                    Picker("정렬", selection: $sort) {
+                        ForEach(FavoriteSort.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
-                    .accessibilityLabel("정렬")
+                } label: {
+                    HeaderIcon(name: "arrow.up.arrow.down.circle")
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showSettings = true } label: {
-                        Image(systemName: "slider.horizontal.3")
-                    }
+                .accessibilityLabel("정렬")
+                Button { showSettings = true } label: { HeaderIcon(name: "slider.horizontal.3") }
                     .accessibilityLabel("표시 설정")
-                }
             }
+            .environment(\.editMode, $editMode)
             .sheet(isPresented: $showSettings) {
                 FieldSettingsView(
                     title: "즐겨찾기 표시 설정",

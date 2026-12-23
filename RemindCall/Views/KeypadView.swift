@@ -67,7 +67,7 @@ struct KeypadView: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                 keySize = min(74, max(58, (height - 190) / 6.2))
             }
-            .phoneTheme()
+            .pageHeader("키패드")
     }
 
     private var content: some View {

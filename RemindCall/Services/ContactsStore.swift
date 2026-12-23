@@ -8,6 +8,10 @@ enum PhoneDisplay {
     static var isJapan: Bool { Locale.current.region?.identifier == "JP" }
 
     static func format(_ raw: String, japan: Bool = PhoneDisplay.isJapan) -> String {
+        // 하이픈 없이 저장된 한국 휴대전화(+8210xxxxxxxx)도 같은 모양으로 보여 준다.
+        if raw.hasPrefix("+8210"), raw.count == 13, raw.dropFirst().allSatisfy(\.isNumber) {
+            return "+8210-\(raw.dropFirst(5).prefix(4))-\(raw.suffix(4))"
+        }
         guard raw.allSatisfy(\.isNumber), raw.count > 3, raw.count <= 11 else { return raw }
         if japan, raw.hasPrefix("0") { return formatJapan(raw) }
         let head: Int

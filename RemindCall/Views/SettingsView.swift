@@ -37,8 +37,8 @@ struct SettingsView: View {
                 dataSection
                 infoSection
             }
-            .phoneTheme()
-            .navigationTitle("설정")
+            .contentMargins(.top, 8, for: .scrollContent)
+            .pageHeader("설정", light: Color(.systemGroupedBackground))
             .alert("알림이 꺼져 있습니다", isPresented: $showDenied) {
                 Button("설정 열기") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
@@ -210,6 +210,8 @@ struct SettingsView: View {
                 ForEach(AppTheme.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
+        } header: {
+            Text("화면 테마")
         } footer: {
             Text("어둡게를 고르면 iPhone 기본 전화 앱과 같은 어두운 배경을 씁니다.")
         }

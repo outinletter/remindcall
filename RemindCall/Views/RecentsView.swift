@@ -93,42 +93,33 @@ struct RecentsView: View {
                                 .selectionDisabled()
                             }
                         }
+                        ListHint(text: "RemindCall에서 건 통화만 표시됩니다 · 부재중은 전화 앱에서")
                     }
                     .listStyle(.plain)
-                    // 안내 문구는 목록 길이와 상관없이 하단에 고정
-                    .safeAreaInset(edge: .bottom, spacing: 0) {
-                        Text("RemindCall에서 건 통화만 표시됩니다 · 부재중은 전화 앱에서")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                        .background(.bar)
-                    }
                 }
             }
-            .phoneTheme()
-            .navigationTitle("최근")
+            .pageHeader("최근") {
+                if !(calls.isEmpty && notes.isEmpty) {
+                    if editMode.isEditing {
+                        Button("전체 지우기", role: .destructive) { confirmClear = true }
+                            .font(.subheadline)
+                            .frame(minHeight: 44)
+                        Spacer(minLength: 0)
+                    }
+                    Picker("보기", selection: $filter) {
+                        Text("전체").tag(Filter.all)
+                        Text("통화").tag(Filter.calls)
+                        Text("filter.notes").tag(Filter.notes)
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(maxWidth: editMode.isEditing ? 150 : 200)
+                    .onChange(of: filter) { selection.removeAll() }
+                    EditButton().frame(minWidth: 44, minHeight: 44)
+                }
+            }
             .environment(\.editMode, $editMode)
             .toolbar {
-                if !(calls.isEmpty && notes.isEmpty) {
-                    // 기본 전화 앱처럼 필터는 상단 바 가운데, 제목은 큰 글씨
-                    ToolbarItem(placement: .principal) {
-                        Picker("보기", selection: $filter) {
-                            Text("전체").tag(Filter.all)
-                            Text("통화").tag(Filter.calls)
-                            Text("filter.notes").tag(Filter.notes)
-                        }
-                        .pickerStyle(.segmented)
-                        .frame(width: editMode.isEditing ? 160 : 200)
-                        .onChange(of: filter) { selection.removeAll() }
-                    }
-                    ToolbarItem(placement: .topBarTrailing) { EditButton() }
-                }
                 if editMode.isEditing {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button("전체 지우기", role: .destructive) { confirmClear = true }
-                    }
                     ToolbarItem(placement: .bottomBar) {
                         Button(L("삭제 (\(selection.count))"), role: .destructive) {
                             groups.filter { selection.contains($0.id) }.forEach(delete)
@@ -210,7 +201,7 @@ struct RecentsView: View {
                         if let contact { infoLine(contact) }
                     }
                 }
-                .frame(minHeight: 62)
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -245,7 +236,7 @@ struct RecentsView: View {
         if badge != nil || number != nil {
             // 한 줄에 다 안 들어가면(큰 글자 크기) 번호 아래로 내린다. 번호는 자르지 않는다.
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) {
+                HStack(spacing: 6) {
                     if let number { Text(number).monospacedDigit().fixedSize() }
                     birthLine(badge, icon: contact.birthdayIcon, accessibilityText: contact.birthdayAccessibilityLabel)
                 }
@@ -254,7 +245,7 @@ struct RecentsView: View {
                     birthLine(badge, icon: contact.birthdayIcon, accessibilityText: contact.birthdayAccessibilityLabel)
                 }
             }
-            .font(.listMeta)
+            .font(.listBody)
             .foregroundStyle(.secondary)
         }
     }
@@ -264,7 +255,9 @@ struct RecentsView: View {
         if let badge {
             HStack(spacing: 4) {
                 if let icon { ZodiacCircle(icon: icon) }
-                Text(badge.text).foregroundStyle(badge.urgent ? Color.urgent : Color.secondary)
+                Text(badge.text)
+                    .font(.listMeta.weight(.semibold))
+                    .foregroundStyle(badge.urgent ? Color.urgent : Color.secondary)
             }.fixedSize()
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityText ?? badge.text)
