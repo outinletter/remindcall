@@ -85,7 +85,7 @@ private struct PageHeader<Controls: View>: View {
         .padding(.trailing, 8)
         .padding(.vertical, 6)
         .frame(minHeight: 56)
-        .padding(.bottom, 8) // 제목 줄과 내용 사이 여백
+        .padding(.bottom, 20) // 제목 줄과 내용 사이 여백
     }
 }
 
