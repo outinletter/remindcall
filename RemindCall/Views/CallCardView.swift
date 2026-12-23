@@ -321,7 +321,7 @@ private struct ScrollOffsetKey: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
 
-/// 연락처 사진 전체 화면. 누르거나 아래로 밀면 닫힌다.
+/// 연락처 사진 전체 화면. 손가락을 벌리거나 두 번 눌러 확대하고, ✕ 또는 아래로 밀어 닫는다.
 private struct PhotoViewer: View {
     let contact: ContactInfo
     @Environment(\.dismiss) private var dismiss
@@ -332,26 +332,107 @@ private struct PhotoViewer: View {
         ZStack(alignment: .topLeading) {
             Color.black.ignoresSafeArea()
             if let data = original ?? contact.photo, let image = UIImage(data: data) {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .accessibilityLabel(Text(contact.name))
+                ZoomableImage(image: image, label: contact.name) { dismiss() }
+                    .ignoresSafeArea()
             }
             Button { dismiss() } label: { HeaderIcon(name: "xmark") }
                 .foregroundStyle(.white)
                 .padding(.horizontal, 12)
                 .accessibilityLabel("닫기")
         }
-        .contentShape(Rectangle())
-        .onTapGesture { dismiss() }
-        .gesture(DragGesture(minimumDistance: 30).onEnded { if $0.translation.height > 100 { dismiss() } })
+        .accessibilityAction(.escape) { dismiss() }
         .task {
             let id = contact.id
             original = await Task.detached {
                 let keys = [CNContactImageDataKey as CNKeyDescriptor]
                 return (try? CNContactStore().unifiedContact(withIdentifier: id, keysToFetch: keys))?.imageData
             }.value
+        }
+    }
+}
+
+/// 사진 앱처럼 확대·이동되는 이미지. 확대하지 않은 상태에서 아래로 당기면 `onClose`.
+private struct ZoomableImage: UIViewRepresentable {
+    let image: UIImage
+    let label: String
+    let onClose: () -> Void
+
+    func makeUIView(context: Context) -> ZoomScrollView { ZoomScrollView() }
+
+    func updateUIView(_ view: ZoomScrollView, context: Context) {
+        view.onClose = onClose
+        view.imageView.accessibilityLabel = label
+        view.show(image)
+    }
+}
+
+private final class ZoomScrollView: UIScrollView, UIScrollViewDelegate {
+    let imageView = UIImageView()
+    var onClose: () -> Void = {}
+    private var laidOutSize = CGSize.zero
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        delegate = self
+        maximumZoomScale = 5
+        alwaysBounceVertical = true
+        showsVerticalScrollIndicator = false
+        showsHorizontalScrollIndicator = false
+        contentInsetAdjustmentBehavior = .never
+        imageView.isAccessibilityElement = true
+        imageView.accessibilityTraits = .image
+        addSubview(imageView)
+        let doubleTap = UITapGestureRecognizer(target: self, action: #selector(toggleZoom))
+        doubleTap.numberOfTapsRequired = 2
+        addGestureRecognizer(doubleTap)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    /// 같은 크기의 사진이면 확대 상태를 그대로 둔다.
+    func show(_ image: UIImage) {
+        guard imageView.image?.size != image.size else { return }
+        imageView.image = image
+        laidOutSize = .zero
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        if bounds.size != laidOutSize, let size = imageView.image?.size, size.width > 0, bounds.width > 0 {
+            laidOutSize = bounds.size
+            zoomScale = 1
+            let ratio = min(bounds.width / size.width, bounds.height / size.height)
+            imageView.frame = CGRect(x: 0, y: 0, width: size.width * ratio, height: size.height * ratio)
+            contentSize = imageView.frame.size
+        }
+        center()
+    }
+
+    /// 화면보다 작은 방향은 가운데에 둔다.
+    private func center() {
+        let x = max(0, (bounds.width - imageView.frame.width) / 2)
+        let y = max(0, (bounds.height - imageView.frame.height) / 2)
+        contentInset = UIEdgeInsets(top: y, left: x, bottom: y, right: x)
+    }
+
+    func viewForZooming(in scrollView: UIScrollView) -> UIView? { imageView }
+
+    func scrollViewDidZoom(_ scrollView: UIScrollView) { center() }
+
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+        if zoomScale <= 1, contentOffset.y + contentInset.top < -90 { onClose() }
+    }
+
+    @objc private func toggleZoom(_ gesture: UITapGestureRecognizer) {
+        let animated = !UIAccessibility.isReduceMotionEnabled
+        if zoomScale > 1 {
+            setZoomScale(1, animated: animated)
+        } else {
+            let point = gesture.location(in: imageView)
+            let size = CGSize(width: bounds.width / 2.5, height: bounds.height / 2.5)
+            zoom(to: CGRect(x: point.x - size.width / 2, y: point.y - size.height / 2,
+                            width: size.width, height: size.height), animated: animated)
         }
     }
 }
