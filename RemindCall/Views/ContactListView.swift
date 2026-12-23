@@ -166,9 +166,6 @@ struct ContactListView: View {
                     ContactRow(contact: .sample, fields: fields, memo: SampleData.memo,
                                tags: SampleData.tags, isFavorite: true, showStar: true,
                                lastDate: SampleData.lastDate, trailing: nil)
-                        .padding(14)
-                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .padding(.horizontal, 16)
                 }
             }
         }
@@ -187,12 +184,14 @@ struct ContactListView: View {
             if !query.isEmpty {
                 Button { query = "" } label: {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                        .frame(width: 32, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel("검색어 지우기")
             }
         }
         .padding(.horizontal, 10)
-        .frame(height: 36)
+        .frame(minHeight: 44)
         .frame(maxWidth: .infinity)
         .background(Color(.systemGray5), in: Capsule())
     }

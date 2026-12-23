@@ -304,6 +304,7 @@ struct NumberLabelsView: View {
                 for index in offsets { context.delete(labels[index]) }
             }
         }
+        .phoneTheme(light: Color(.systemGroupedBackground))
         .navigationTitle("이름표 관리")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

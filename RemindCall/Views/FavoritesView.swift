@@ -96,9 +96,6 @@ struct FavoritesView: View {
                 ) { fields in
                     FavoriteRow(contact: .sample, fields: fields, memo: SampleData.memo,
                                 tags: SampleData.tags, lastDate: SampleData.lastDate)
-                        .padding(14)
-                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .padding(.horizontal, 16)
                 }
             }
         }

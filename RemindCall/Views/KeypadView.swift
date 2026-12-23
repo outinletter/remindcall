@@ -208,6 +208,7 @@ struct KeypadView: View {
                     }
                     .buttonStyle(.plain)
                     .contactMenu(contact, isFavorite: isFavorite(contact))
+                    if contact.id != matches.last?.id { Divider().padding(.leading, 64) }
                 }
             }
         }

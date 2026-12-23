@@ -111,6 +111,11 @@ struct ListHint: View {
 }
 
 extension View {
+    /// 내비게이션 바를 그대로 쓰는 화면에 테마 배경만 깐다.
+    func phoneTheme(light: Color) -> some View {
+        modifier(PhoneThemeModifier(light: light))
+    }
+
     /// 내비게이션 바 대신 공통 머리줄을 두고, 테마 배경을 깐다.
     func pageHeader(_ title: LocalizedStringKey, light: Color = Color(.systemBackground),
                     @ViewBuilder controls: () -> some View = { EmptyView() }) -> some View {

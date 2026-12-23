@@ -228,7 +228,7 @@ struct TagCard: View {
                         .frame(minHeight: 44)
                 }
                 Button(action: onEdit) {
-                    Label(tags.isEmpty ? L("태그 추가") : L("편집"), systemImage: "plus")
+                    Label(tags.isEmpty ? L("태그 추가") : L("편집"), systemImage: tags.isEmpty ? "plus" : "pencil")
                         .font(.subheadline)
                         .padding(.horizontal, 12).padding(.vertical, 6)
                         .overlay(Capsule().strokeBorder(Color.primary.opacity(0.3)))
@@ -333,7 +333,7 @@ struct TagEditorView: View {
             }
             .onAppear { text = tags.joined(separator: ", ") }
         }
-        .presentationDetents([.height(220)])
+        .presentationDetents([.medium])
     }
 }
 

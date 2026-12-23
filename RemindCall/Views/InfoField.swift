@@ -94,6 +94,7 @@ struct FieldSettingsView<Preview: View>: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var confirmReset = false
 
     private var visible: [InfoField] { InfoField.visible(orderRaw: orderRaw, enabledRaw: enabledRaw) }
@@ -104,12 +105,28 @@ struct FieldSettingsView<Preview: View>: View {
 
     var body: some View {
         NavigationStack {
+            VStack(spacing: 0) {
+            // 항목을 바꾸는 동안 결과가 계속 보이도록 미리보기는 위에 고정한다.
+            // 손쉬운 사용 큰 글자에서는 자리가 모자라 목록과 함께 스크롤한다.
+            if !typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("미리보기")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.leading, 16)
+                        .accessibilityAddTraits(.isHeader)
+                    previewCard
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+            }
             List {
-                Section("미리보기") {
-                    preview(visible)
-                        .frame(maxWidth: .infinity)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                if typeSize.isAccessibilitySize {
+                    Section("미리보기") {
+                        previewCard
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets())
+                    }
                 }
 
                 Section {
@@ -174,6 +191,9 @@ struct FieldSettingsView<Preview: View>: View {
                 }
             }
             .environment(\.editMode, .constant(.active))
+            .contentMargins(.top, 8, for: .scrollContent)
+            }
+            .background(Color(.systemGroupedBackground))
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -181,6 +201,16 @@ struct FieldSettingsView<Preview: View>: View {
             }
         }
         .presentationDetents([.large])
+    }
+
+    private var previewCard: some View {
+        preview(visible)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.secondarySystemGroupedBackground),
+                        in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .accessibilityElement(children: .combine)
     }
 
     private func save(order: [InfoField], enabled: Set<InfoField>) {
