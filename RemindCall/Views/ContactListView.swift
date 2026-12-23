@@ -137,11 +137,16 @@ struct ContactListView: View {
                 } else if store.isLoading && store.contacts.isEmpty {
                     ProgressView()
                 } else {
-                    list
+                    // 검색창은 제목 아래 줄에 전체 폭으로(iOS 연락처와 같은 배치)
+                    VStack(spacing: 0) {
+                        searchField
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 8)
+                        list
+                    }
                 }
             }
             .pageHeader("연락처") {
-                searchField
                 Button { showSettings = true } label: { HeaderIcon(name: "slider.horizontal.3") }
                     .accessibilityLabel("표시 설정")
                 Menu {

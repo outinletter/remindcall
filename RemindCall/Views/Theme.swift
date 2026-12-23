@@ -61,7 +61,7 @@ private struct PhoneThemeModifier: ViewModifier {
     }
 }
 
-/// 모든 탭이 같이 쓰는 머리줄: 왼쪽 제목, 같은 줄 오른쪽에 컨트롤.
+/// 모든 탭이 같이 쓰는 머리줄: 왼쪽 제목, 같은 줄 오른쪽에 컨트롤. 검색창은 내용 쪽 첫 줄에 둔다.
 /// 손쉬운 사용 큰 글자에서는 컨트롤을 아랫줄로 내린다.
 private struct PageHeader<Controls: View>: View {
     let title: LocalizedStringKey
@@ -85,6 +85,7 @@ private struct PageHeader<Controls: View>: View {
         .padding(.trailing, 8)
         .padding(.vertical, 6)
         .frame(minHeight: 56)
+        .padding(.bottom, 8) // 제목 줄과 내용 사이 여백
     }
 }
 
