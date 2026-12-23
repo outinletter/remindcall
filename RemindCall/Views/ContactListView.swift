@@ -48,6 +48,7 @@ struct ContactListView: View {
     @AppStorage("listFieldOrder") private var orderRaw = InfoField.listOrder
     @AppStorage("listFieldEnabled") private var enabledRaw = InfoField.listEnabled
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     @Query private var calls: [CallLog]
     @Query private var notes: [ContactNote]
@@ -141,37 +142,10 @@ struct ContactListView: View {
                 }
             }
             .phoneTheme()
-            .navigationTitle("")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                // 제목·검색창·버튼을 한 줄에: 제목은 왼쪽, 검색창은 그 오른쪽
-                ToolbarItem(placement: .topBarLeading) {
-                    Text("연락처")
-                        .font(.title2.bold())
-                        .accessibilityAddTraits(.isHeader)
-                }
-                ToolbarItem(placement: .principal) {
-                    searchField
-                }
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button { showSettings = true } label: {
-                        Image(systemName: "slider.horizontal.3")
-                    }
-                    .accessibilityLabel("표시 설정")
-                    Menu {
-                        Picker("정렬", selection: $sort) {
-                            ForEach(ContactSort.allCases) { option in
-                                Label(option.title, systemImage: option.symbol).tag(option)
-                            }
-                        }
-                        Divider()
-                        Toggle("영문 이름은 성 기준", isOn: $latinByFamily)
-                    } label: {
-                        Image(systemName: "arrow.up.arrow.down.circle")
-                    }
-                    .accessibilityLabel("정렬")
-                }
-            }
+            // 내비게이션 바에 넣으면 폭이 모자라 제목이 "…"로 접히므로 머리줄을 직접 그린다.
+            .navigationTitle("연락처")
+            .toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top, spacing: 0) { header }
             .sheet(isPresented: $showSettings) {
                 FieldSettingsView(
                     title: "연락처 표시 설정",
@@ -189,12 +163,58 @@ struct ContactListView: View {
         }
     }
 
+    /// 제목·검색창·버튼 한 줄. 손쉬운 사용 큰 글자에서는 검색창을 아랫줄로 내린다.
+    private var header: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 10))
+        return layout {
+            Text("연락처")
+                .font(.title.bold())
+                .lineLimit(1)
+                .fixedSize()
+                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: 2) {
+                searchField
+                Button { showSettings = true } label: {
+                    headerIcon("slider.horizontal.3")
+                }
+                .accessibilityLabel("표시 설정")
+                Menu {
+                    Picker("정렬", selection: $sort) {
+                        ForEach(ContactSort.allCases) { option in
+                            Label(option.title, systemImage: option.symbol).tag(option)
+                        }
+                    }
+                    Divider()
+                    Toggle("영문 이름은 성 기준", isOn: $latinByFamily)
+                } label: {
+                    headerIcon("arrow.up.arrow.down.circle")
+                }
+                .accessibilityLabel("정렬")
+            }
+        }
+        .padding(.leading, 16)
+        .padding(.trailing, 8)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.bar)
+    }
+
+    private func headerIcon(_ name: String) -> some View {
+        Image(systemName: name)
+            .font(.title3)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+    }
+
     private var searchField: some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            TextField("이름, 번호 뒷자리, 초성", text: $query)
+            TextField("검색", text: $query)
+                .accessibilityHint(Text("이름, 번호 뒷자리, 초성"))
                 .textFieldStyle(.plain)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
@@ -254,6 +274,7 @@ struct ContactListView: View {
             }
         }
         .listStyle(.plain)
+        .scrollDismissesKeyboard(.immediately)
         .contentMargins(.bottom, 16, for: .scrollContent)
         .indexBarVisible()
         .overlay {
