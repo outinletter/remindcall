@@ -75,6 +75,7 @@ struct FavoritesView: View {
                 }
             }
             .listStyle(.plain)
+            .phoneTheme()
             .navigationTitle("즐겨찾기")
             .environment(\.editMode, $editMode)
             .toolbar {
@@ -104,8 +105,10 @@ struct FavoritesView: View {
                     orderRaw: $orderRaw, enabledRaw: $enabledRaw,
                     defaultOrder: InfoField.favOrder, defaultEnabled: InfoField.favEnabled
                 ) { fields in
-                    FavoriteCard(contact: .sample, fields: fields, memo: SampleData.memo,
-                                 tags: SampleData.tags, lastDate: SampleData.lastDate)
+                    FavoriteRow(contact: .sample, fields: fields, memo: SampleData.memo,
+                                tags: SampleData.tags, lastDate: SampleData.lastDate)
+                        .padding(14)
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         .padding(.horizontal, 16)
                 }
             }
@@ -128,8 +131,8 @@ struct FavoritesView: View {
             let fields = InfoField.visible(orderRaw: orderRaw, enabledRaw: enabledRaw)
             ForEach(contacts) { contact in
                 cardButton(contact, fields: fields, memos: memos, tagsByKey: tagsByKey, last: last)
-                    .listRowInsets(EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16))
-                    .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                    .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 52 }
             }
             .onMove { from, to in
                 var moved = contacts
@@ -181,7 +184,7 @@ struct FavoritesView: View {
                 onSelect(contact)
             }
         } label: {
-            FavoriteCard(
+            FavoriteRow(
                 contact: contact, fields: fields,
                 memo: contact.allKeys.compactMap { memos[$0] }.max { $0.createdAt < $1.createdAt }?.body,
                 tags: contact.allKeys.compactMap { tagsByKey[$0] }.first ?? [],
@@ -209,110 +212,22 @@ struct FavoritesView: View {
     }
 }
 
-struct FavoriteCard: View {
+/// 즐겨찾기 행. 연락처 목록과 같은 ContactRow를 쓰고, 마지막 연락 시점은 이름 줄 오른쪽에 둔다.
+struct FavoriteRow: View {
     let contact: ContactInfo
     let fields: [InfoField]
     let memo: String?
     let tags: [String]
     let lastDate: Date?
 
-    @Environment(\.dynamicTypeSize) private var typeSize
-    private var largeText: Bool { typeSize >= .xxLarge }
-
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            AvatarView(contact: contact, size: 44)
-            VStack(alignment: .leading, spacing: 4) {
-                // 이름·태그·생일이 한 줄에 다 안 들어가면 태그를 아랫줄로 내린다.
-                if largeText {
-                    nameRow(withTags: false)
-                } else {
-                    ViewThatFits(in: .horizontal) {
-                        nameRow(withTags: true)
-                        VStack(alignment: .leading, spacing: 4) {
-                            nameRow(withTags: false)
-                            if fields.contains(.tags) { fieldView(.tags) }
-                        }
-                    }
-                }
-                // 열 정렬: 번호 옆에 띠·생일을 두어 행마다 같은 자리에 오게 한다.
-                if fields.contains(.birthday), !fields.contains(.number) { fieldView(.birthday) }
-                ForEach(fields.filter { $0 != .birthday && $0 != .tags && $0 != .last }) { field in
-                    if field == .number {
-                        HStack(spacing: 10) {
-                            fieldView(.number).fixedSize()
-                            if fields.contains(.birthday) { fieldView(.birthday).fixedSize() }
-                        }
-                    } else {
-                        fieldView(field)
-                    }
-                }
-                if fields.contains(.tags), largeText { fieldView(.tags) }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.vertical, 8)
-        .padding(.leading, 10)
-        .padding(.trailing, 12)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5))
+        ContactRow(
+            contact: contact,
+            fields: fields.filter { $0 != .last },
+            memo: memo, tags: tags, isFavorite: true, showStar: false, lastDate: lastDate,
+            trailing: fields.contains(.last)
+                ? lastDate.map { $0.formatted(.relative(presentation: .named).locale(LanguageManager.shared.locale)) } : nil
+        )
         .contentShape(Rectangle())
-    }
-
-    private func nameRow(withTags: Bool) -> some View {
-        HStack(spacing: 6) {
-            Text(contact.displayName).font(.listName).foregroundStyle(.primary).lineLimit(1).layoutPriority(1)
-            if withTags, fields.contains(.tags) { fieldView(.tags).fixedSize() }
-            // 최근 연락 시점은 최근 페이지처럼 이름 줄 오른쪽에 둔다.
-            if fields.contains(.last), let lastDate {
-                Spacer(minLength: 8)
-                Text(lastDate.formatted(.relative(presentation: .named).locale(LanguageManager.shared.locale)))
-                    .font(.listBody).foregroundStyle(.secondary).fixedSize()
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func fieldView(_ field: InfoField) -> some View {
-        switch field {
-        case .birthday:
-            if let badge = contact.birthdayBadge {
-                HStack(spacing: 4) {
-                    if let icon = contact.birthdayIcon { ZodiacCircle(icon: icon) }
-                    Text(badge.text)
-                        .font(.listMeta.weight(.semibold))
-                        .foregroundStyle(badge.urgent ? Color.urgent : Color.secondary)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(contact.birthdayAccessibilityLabel ?? badge.text)
-            }
-        case .company:
-            if !contact.company.isEmpty {
-                Text(contact.company).font(.listBody).foregroundStyle(.secondary).lineLimit(1)
-            }
-        case .number:
-            if let number = contact.phones.first?.display {
-                Text(number).font(.listBody).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
-            }
-        case .last:
-            if let lastDate {
-                Text("연락 \(lastDate.formatted(.relative(presentation: .named).locale(LanguageManager.shared.locale)))")
-                    .font(.listMeta).foregroundStyle(.secondary).lineLimit(1)
-            }
-        case .memo:
-            if let memo, !memo.isEmpty {
-                Text(memo.replacingOccurrences(of: "\n", with: " "))
-                    .font(.listBody).foregroundStyle(.secondary)
-                    .lineLimit(2).multilineTextAlignment(.leading)
-            }
-        case .tags:
-            if !tags.isEmpty {
-                Text(tags.prefix(2).joined(separator: " · ") + (tags.count > 2 ? " +\(tags.count - 2)" : ""))
-                    .font(.caption)
-                    .padding(.horizontal, 8).padding(.vertical, 2)
-                    .background(.secondary.opacity(0.18), in: Capsule())
-                    .lineLimit(1)
-            }
-        }
     }
 }

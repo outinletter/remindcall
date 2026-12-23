@@ -107,6 +107,7 @@ struct RecentsView: View {
                     }
                 }
             }
+            .phoneTheme()
             .navigationTitle("최근")
             .environment(\.editMode, $editMode)
             .toolbar {

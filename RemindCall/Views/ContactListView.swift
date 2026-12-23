@@ -140,9 +140,19 @@ struct ContactListView: View {
                     list
                 }
             }
-            .navigationTitle("연락처")
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "이름, 번호 뒷자리, 초성")
+            .phoneTheme()
+            .navigationTitle("")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // 제목·검색창·버튼을 한 줄에: 제목은 왼쪽, 검색창은 그 오른쪽
+                ToolbarItem(placement: .topBarLeading) {
+                    Text("연락처")
+                        .font(.title2.bold())
+                        .accessibilityAddTraits(.isHeader)
+                }
+                ToolbarItem(placement: .principal) {
+                    searchField
+                }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { showSettings = true } label: {
                         Image(systemName: "slider.horizontal.3")
@@ -177,6 +187,28 @@ struct ContactListView: View {
                 }
             }
         }
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            TextField("이름, 번호 뒷자리, 초성", text: $query)
+                .textFieldStyle(.plain)
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+            if !query.isEmpty {
+                Button { query = "" } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                }
+                .accessibilityLabel("검색어 지우기")
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(height: 36)
+        .frame(maxWidth: .infinity)
+        .background(Color(.systemGray5), in: Capsule())
     }
 
     private var list: some View {

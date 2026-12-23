@@ -14,6 +14,7 @@ struct SettingsView: View {
     @AppStorage("bdaySecondAlert") private var bdaySecondAlert = 1
     @AppStorage("bdayFavoritesOnly") private var bdayFavoritesOnly = false
     @AppStorage("labelEnabled") private var labelEnabled = false
+    @AppStorage("appTheme") private var themeRaw = AppTheme.system.rawValue
 
     @Query private var labels: [NumberLabel]
     @Query private var profiles: [ContactProfile]
@@ -28,6 +29,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                themeSection
                 postCallSection
                 birthdaySection
                 sajuSection
@@ -35,6 +37,7 @@ struct SettingsView: View {
                 dataSection
                 infoSection
             }
+            .phoneTheme()
             .navigationTitle("설정")
             .alert("알림이 꺼져 있습니다", isPresented: $showDenied) {
                 Button("설정 열기") {
@@ -198,6 +201,19 @@ struct SettingsView: View {
     }
 
     // MARK: 정보
+
+    private var themeSection: some View {
+        Section {
+            Picker("화면 테마", selection: Binding(
+                get: { AppTheme(rawValue: themeRaw) ?? .system },
+                set: { themeRaw = $0.rawValue })) {
+                ForEach(AppTheme.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+        } footer: {
+            Text("어둡게를 고르면 iPhone 기본 전화 앱과 같은 어두운 배경을 씁니다.")
+        }
+    }
 
     @ViewBuilder
     private var infoSection: some View {

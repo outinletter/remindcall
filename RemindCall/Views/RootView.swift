@@ -23,6 +23,7 @@ struct RootView: View {
     @AppStorage("bdaySecondAlert") private var bdaySecondAlert = 1
     @AppStorage("bdayFavoritesOnly") private var bdayFavoritesOnly = false
     @AppStorage("labelEnabled") private var labelEnabled = false
+    @AppStorage("appTheme") private var themeRaw = AppTheme.system.rawValue
 
     /// 이 값이 바뀌면 생일 알림을 다시 예약한다.
     private var birthdayKey: String {
@@ -67,6 +68,7 @@ struct RootView: View {
                 .tabItem { Label("설정", systemImage: "gearshape.fill") }
                 .tag(Tab.settings)
         }
+        .preferredColorScheme((AppTheme(rawValue: themeRaw) ?? .system).colorScheme)
         .onAppear { showTempStore = Store.isTemporary }
         .alert("저장소를 열 수 없습니다", isPresented: $showTempStore) {
             Button("확인", role: .cancel) {}

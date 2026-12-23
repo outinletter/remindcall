@@ -11,6 +11,8 @@ struct KeypadView: View {
     @AppStorage("postCallEnabled") private var postCallEnabled = false
     @AppStorage("postCallMinutes") private var postCallMinutes = 10
     @AppStorage("labelEnabled") private var labelEnabled = false
+    @AppStorage("listFieldOrder") private var listOrderRaw = InfoField.listOrder
+    @AppStorage("listFieldEnabled") private var listEnabledRaw = InfoField.listEnabled
     @State private var number = ""
     @State private var showLabelEditor = false
     @State private var keySize: CGFloat = 74
@@ -65,6 +67,7 @@ struct KeypadView: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                 keySize = min(74, max(58, (height - 190) / 6.2))
             }
+            .phoneTheme()
     }
 
     private var content: some View {
@@ -191,27 +194,17 @@ struct KeypadView: View {
             .padding(.bottom, 12)
             .sheet(isPresented: $showLabelEditor) { LabelEditorView(existing: nil, number: number) }
         } else {
-            VStack(spacing: 6) {
+            // 연락처 목록과 같은 행 스타일(ContactRow)을 쓴다.
+            let fields = InfoField.visible(orderRaw: listOrderRaw, enabledRaw: listEnabledRaw)
+            VStack(spacing: 0) {
                 ForEach(matches) { contact in
                     Button { onSelect(contact) } label: {
-                        HStack(spacing: 12) {
-                            AvatarView(contact: contact, size: 34)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(contact.name).font(.listName).foregroundStyle(.primary)
-                                Text(contact.phones.first?.number ?? "").font(.listBody).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            if isFavorite(contact) {
-                                Image(systemName: "star.fill").font(.caption).foregroundStyle(.yellow)
-                            }
-                            if let next = contact.nextBirthday, next.days <= 30 {
-                                Text(next.days == 0 ? L("오늘") : "D-\(next.days)").font(.listMeta)
-                            }
-                            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.tertiary)
-                        }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 7)
-                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        ContactRow(contact: contact, fields: fields, memo: nil, tags: [],
+                                   isFavorite: isFavorite(contact), showStar: true,
+                                   lastDate: nil, trailing: nil)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .contactMenu(contact, isFavorite: isFavorite(contact))
@@ -237,7 +230,17 @@ struct KeypadView: View {
             }
             .foregroundStyle(.primary)
             .frame(width: size, height: size)
-            .background(Color(.systemGray5), in: Circle())
+            .background { keyGlass }
+        }
+
+        /// iOS 26 이상은 리퀴드 글라스, 그 이전은 기존 회색 원.
+        @ViewBuilder
+        private var keyGlass: some View {
+            if #available(iOS 26.0, *) {
+                Circle().fill(.clear).glassEffect(.regular, in: .circle)
+            } else {
+                Circle().fill(Color(.systemGray5))
+            }
         }
     }
 
