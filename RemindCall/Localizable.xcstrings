@@ -1,6 +1,8 @@
 {
   "sourceLanguage": "ko",
   "strings": {
+    "목록으로 보기" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Show as list"}}, "ja": {"stringUnit": {"state": "translated", "value": "リストで表示"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "以列表显示"}}}},
+    "큰 사진으로 보기" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Show large photos"}}, "ja": {"stringUnit": {"state": "translated", "value": "大きな写真で表示"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "以大照片显示"}}}},
     "사진 크게 보기": {
       "localizations": {
         "en": {

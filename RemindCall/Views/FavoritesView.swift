@@ -12,6 +12,11 @@ struct FavoritesView: View {
     @AppStorage("favContactOrder") private var contactOrderRaw = ""
     @AppStorage("favSort") private var sort = FavoriteSort.manual
 
+    /// 기본은 큰 사진 카드. 편집(순서·삭제) 중에는 목록으로 보여 준다.
+    @AppStorage("favPhotoGrid") private var photoGrid = true
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     private enum FavoriteSort: String, CaseIterable {
         case manual, name, recent, stale, birthday
 
@@ -62,19 +67,31 @@ struct FavoritesView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                favoriteRows
-                unmatchedList
-                    .listRowSeparator(.hidden)
-                if !favoriteContacts.isEmpty, !editMode.isEditing {
-                    ListHint(text: "누르면 전화, ⓘ로 상세 보기")
+            Group {
+                if photoGrid, !editMode.isEditing, !favoriteContacts.isEmpty {
+                    grid
+                } else {
+                    List {
+                        favoriteRows
+                        unmatchedList
+                            .listRowSeparator(.hidden)
+                        if !favoriteContacts.isEmpty, !editMode.isEditing {
+                            ListHint(text: "누르면 전화, ⓘ로 상세 보기")
+                        }
+                    }
+                    .listStyle(.plain)
                 }
             }
-            .listStyle(.plain)
             .pageHeader("즐겨찾기") {
                 if !favoriteContacts.isEmpty {
                     EditButton().frame(minWidth: 44, minHeight: 44)
                     Spacer(minLength: 0)
+                    Button {
+                        withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) { photoGrid.toggle() }
+                    } label: {
+                        HeaderIcon(name: photoGrid ? "list.bullet" : "square.grid.2x2")
+                    }
+                    .accessibilityLabel(photoGrid ? L("목록으로 보기") : L("큰 사진으로 보기"))
                 }
                 Menu {
                     Picker("정렬", selection: $sort) {
@@ -98,6 +115,60 @@ struct FavoritesView: View {
                                 tags: SampleData.tags, lastDate: SampleData.lastDate)
                 }
             }
+        }
+    }
+
+    private var grid: some View {
+        let memos = latestMemos
+        let last = lastContactDates
+        let fields = InfoField.visible(orderRaw: orderRaw, enabledRaw: enabledRaw)
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top),
+                            count: typeSize.isAccessibilitySize ? 1 : 2)
+        return ScrollView {
+            LazyVGrid(columns: columns, spacing: 12) {
+                ForEach(favoriteContacts) { contact in
+                    photoCard(contact, fields: fields,
+                              memo: contact.allKeys.compactMap { memos[$0] }.max { $0.createdAt < $1.createdAt }?.body,
+                              lastDate: contact.allKeys.compactMap { last[$0] }.max())
+                }
+            }
+            .padding(.horizontal, 16)
+            VStack(spacing: 12) {
+                unmatchedList
+                ListHint(text: "누르면 전화, ⓘ로 상세 보기")
+            }
+            .padding(16)
+        }
+    }
+
+    private func photoCard(_ contact: ContactInfo, fields: [InfoField], memo: String?, lastDate: Date?) -> some View {
+        Button { callOrOpen(contact) } label: {
+            FavoritePhotoCard(contact: contact, fields: fields, memo: memo, lastDate: lastDate)
+        }
+        .buttonStyle(PressableCardStyle())
+        .accessibilityAction(named: Text("상세 보기")) { onSelect(contact) }
+        .overlay(alignment: .topTrailing) {
+            Button { onSelect(contact) } label: {
+                Image(systemName: "info")
+                    .font(.body.weight(.semibold))
+                    .frame(width: 32, height: 32)
+                    .background(.ultraThinMaterial, in: Circle())
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(4)
+            .accessibilityLabel("\(contact.displayName), \(L("상세 보기"))")
+        }
+        .contactMenu(contact, isFavorite: true, onOpen: { onSelect(contact) })
+    }
+
+    /// 전화 앱처럼: 누르면 바로 전화, 번호가 없으면 상세 카드.
+    private func callOrOpen(_ contact: ContactInfo) {
+        if let phone = contact.phones.first {
+            ContactActions.call(phone, contact: contact, context: context, openURL: openURL)
+        } else {
+            onSelect(contact)
         }
     }
 
@@ -165,11 +236,7 @@ struct FavoritesView: View {
         HStack(spacing: 4) {
         Button {
             guard !editMode.isEditing else { return }
-            if let phone = contact.phones.first {
-                ContactActions.call(phone, contact: contact, context: context, openURL: openURL)
-            } else {
-                onSelect(contact)
-            }
+            callOrOpen(contact)
         } label: {
             FavoriteRow(
                 contact: contact, fields: fields,
@@ -224,5 +291,77 @@ struct FavoriteRow: View {
                 ? lastDate.map { $0.formatted(.relative(presentation: .named).locale(LanguageManager.shared.locale)) } : nil
         )
         .contentShape(Rectangle())
+    }
+}
+
+/// 큰 사진 카드: 정사각형 사진(없으면 첫 글자) 아래에 이름과 고른 정보.
+private struct FavoritePhotoCard: View {
+    let contact: ContactInfo
+    let fields: [InfoField]
+    let memo: String?
+    let lastDate: Date?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Color.clear
+                .aspectRatio(1, contentMode: .fit)
+                .overlay { photo }
+                .clipped()
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(contact.displayName).font(.listName).lineLimit(1)
+                if fields.contains(.number), let phone = contact.phones.first {
+                    Text(phone.display).font(.listMeta).foregroundStyle(.secondary).lineLimit(1)
+                }
+                if fields.contains(.birthday), let badge = contact.birthdayBadge {
+                    Text("🎂 \(badge.text)")
+                        .font(.listMeta.weight(.semibold))
+                        .foregroundStyle(badge.urgent ? Color.urgent : Color.secondary)
+                        .lineLimit(1)
+                        .accessibilityLabel(contact.birthdayAccessibilityLabel ?? "")
+                }
+                if fields.contains(.memo), let memo {
+                    Text(memo).font(.listMeta).foregroundStyle(.secondary).lineLimit(1)
+                }
+                if fields.contains(.last), let lastDate {
+                    Text(lastDate.formatted(.relative(presentation: .named).locale(LanguageManager.shared.locale)))
+                        .font(.listMeta).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background(Color(.secondarySystemBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    @ViewBuilder
+    private var photo: some View {
+        if let data = contact.photo, let image = UIImage(data: data) {
+            Image(uiImage: image).resizable().scaledToFill()
+        } else {
+            ZStack {
+                LinearGradient(colors: [contact.tint.opacity(0.9), contact.tint.opacity(0.5)],
+                               startPoint: .top, endPoint: .bottom)
+                if let first = contact.name.first, first.isLetter {
+                    Text(String(first)).font(.system(size: 56, weight: .semibold))
+                } else {
+                    Image(systemName: "person.fill").font(.system(size: 56))
+                }
+            }
+            .foregroundStyle(.white)
+        }
+    }
+}
+
+private struct PressableCardStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(.snappy(duration: 0.2), value: configuration.isPressed)
     }
 }
