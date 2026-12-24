@@ -298,7 +298,7 @@ struct FavoriteRow: View {
     }
 }
 
-/// 큰 사진 카드: 정사각형 사진(없으면 첫 글자) 아래에 이름과 고른 정보.
+/// 큰 사진 카드: 원형 사진(없으면 첫 글자) 아래에 이름과 고른 정보.
 private struct FavoritePhotoCard: View {
     let contact: ContactInfo
     let fields: [InfoField]
@@ -306,13 +306,14 @@ private struct FavoritePhotoCard: View {
     let lastDate: Date?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(spacing: 10) {
             Color.clear
                 .aspectRatio(1, contentMode: .fit)
                 .overlay { photo }
-                .clipped()
+                .clipShape(Circle())
+                .padding(.horizontal, 14)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(spacing: 3) {
                 Text(contact.displayName).font(.listName).lineLimit(1)
                 if fields.contains(.number), let phone = contact.phones.first {
                     Text(phone.display).font(.listMeta).foregroundStyle(.secondary).lineLimit(1)
@@ -332,9 +333,12 @@ private struct FavoritePhotoCard: View {
                         .font(.listMeta).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
-            .padding(10)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity)
         }
+        .padding(.top, 16)
+        .padding(.bottom, 12)
         .background(Color.primary.opacity(0.08))
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 18, style: .continuous))
