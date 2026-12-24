@@ -1,6 +1,12 @@
 {
   "sourceLanguage": "ko",
   "strings": {
+    "어두운 화면에서는 iPhone 기본 전화 앱과 비슷한 배경을 씁니다." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "In dark appearance, the background resembles the iPhone Phone app."}}, "ja": {"stringUnit": {"state": "translated", "value": "ダーク表示では、iPhoneの電話アプリに似た背景になります。"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "深色外观下使用类似 iPhone 电话 App 的背景。"}}}},
+    "생일 표시" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Birthday Display"}}, "ja": {"stringUnit": {"state": "translated", "value": "誕生日の表示"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "生日显示"}}}},
+    "통화 기록을 모두 지울까요?" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Clear all call history?"}}, "ja": {"stringUnit": {"state": "translated", "value": "通話履歴をすべて消去しますか？"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "要清除所有通话记录吗？"}}}},
+    "메모를 모두 지울까요?" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Delete all notes?"}}, "ja": {"stringUnit": {"state": "translated", "value": "メモをすべて削除しますか？"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "要删除所有备忘录吗？"}}}},
+    "RemindCall에서 건 통화 기록이 모두 지워지며 되돌릴 수 없습니다. 메모는 남습니다." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "All calls made with RemindCall will be deleted and can't be recovered. Notes are kept."}}, "ja": {"stringUnit": {"state": "translated", "value": "RemindCallで発信した通話履歴がすべて消去され、元に戻せません。メモは残ります。"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "通过 RemindCall 拨打的通话记录将全部删除且无法恢复。备忘录会保留。"}}}},
+    "남긴 메모가 모두 지워지며 되돌릴 수 없습니다. 통화 기록은 남습니다." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "All your notes will be deleted and can't be recovered. Call history is kept."}}, "ja": {"stringUnit": {"state": "translated", "value": "メモがすべて削除され、元に戻せません。通話履歴は残ります。"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "所有备忘录将删除且无法恢复。通话记录会保留。"}}}},
     "목록으로 보기" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Show as list"}}, "ja": {"stringUnit": {"state": "translated", "value": "リストで表示"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "以列表显示"}}}},
     "큰 사진으로 보기" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Show large photos"}}, "ja": {"stringUnit": {"state": "translated", "value": "大きな写真で表示"}}, "zh-Hans": {"stringUnit": {"state": "translated", "value": "以大照片显示"}}}},
     "사진 크게 보기": {

@@ -37,6 +37,22 @@ struct RecentsView: View {
     }
 
     /// 같은 연락처(번호가 여러 개여도)는 하나로 묶는다.
+    private var clearTitle: String {
+        switch filter {
+        case .all: L("모든 기록을 지울까요?")
+        case .calls: L("통화 기록을 모두 지울까요?")
+        case .notes: L("메모를 모두 지울까요?")
+        }
+    }
+
+    private var clearMessage: String {
+        switch filter {
+        case .all: L("RemindCall에서 건 통화 기록과 메모가 모두 지워지며 되돌릴 수 없습니다.")
+        case .calls: L("RemindCall에서 건 통화 기록이 모두 지워지며 되돌릴 수 없습니다. 메모는 남습니다.")
+        case .notes: L("남긴 메모가 모두 지워지며 되돌릴 수 없습니다. 통화 기록은 남습니다.")
+        }
+    }
+
     private var groups: [ContactGroup] {
         let callEvents = filter == .notes ? [] : calls.map {
             Event(id: "c-\(String(describing: $0.persistentModelID))", key: $0.phoneKey,
@@ -112,15 +128,15 @@ struct RecentsView: View {
                     }
                 }
             }
-            .confirmationDialog("모든 기록을 지울까요?", isPresented: $confirmClear, titleVisibility: .visible) {
+            .confirmationDialog(clearTitle, isPresented: $confirmClear, titleVisibility: .visible) {
                 Button("전체 지우기", role: .destructive) {
-                    calls.forEach { context.delete($0) }
-                    notes.forEach { context.delete($0) }
+                    if filter != .notes { calls.forEach { context.delete($0) } }
+                    if filter != .calls { notes.forEach { context.delete($0) } }
                     selection.removeAll()
                     editMode = .inactive
                 }
             } message: {
-                Text("RemindCall에서 건 통화 기록과 메모가 모두 지워지며 되돌릴 수 없습니다.")
+                Text(clearMessage)
             }
             .confirmationDialog("이 연락처의 기록을 모두 지울까요?",
                                 isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),

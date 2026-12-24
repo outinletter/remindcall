@@ -30,9 +30,9 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 themeSection
+                sajuSection
                 postCallSection
                 birthdaySection
-                sajuSection
                 labelSection
                 dataSection
                 infoSection
@@ -130,7 +130,7 @@ struct SettingsView: View {
             Toggle("띠 정보 표시", isOn: Binding(get: { SajuSetting.shared.isOn },
                                               set: { SajuSetting.shared.isOn = $0 }))
         } header: {
-            Text("표시")
+            Text("생일 표시")
         } footer: {
             Text("끄면 띠 대신 서양 별자리를 보여 줍니다.")
         }
@@ -213,7 +213,7 @@ struct SettingsView: View {
         } header: {
             Text("화면 테마")
         } footer: {
-            Text("어둡게를 고르면 iPhone 기본 전화 앱과 같은 어두운 배경을 씁니다.")
+            Text("어두운 화면에서는 iPhone 기본 전화 앱과 비슷한 배경을 씁니다.")
         }
     }
 

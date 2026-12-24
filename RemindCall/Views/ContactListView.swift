@@ -147,8 +147,6 @@ struct ContactListView: View {
                 }
             }
             .pageHeader("연락처") {
-                Button { showSettings = true } label: { HeaderIcon(name: "slider.horizontal.3") }
-                    .accessibilityLabel("표시 설정")
                 Menu {
                     Picker("정렬", selection: $sort) {
                         ForEach(ContactSort.allCases) { option in
@@ -161,6 +159,8 @@ struct ContactListView: View {
                     HeaderIcon(name: "arrow.up.arrow.down.circle")
                 }
                 .accessibilityLabel("정렬")
+                Button { showSettings = true } label: { HeaderIcon(name: "slider.horizontal.3") }
+                    .accessibilityLabel("표시 설정")
             }
             .sheet(isPresented: $showSettings) {
                 FieldSettingsView(

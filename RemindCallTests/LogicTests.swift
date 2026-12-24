@@ -7,7 +7,8 @@ struct PhoneDisplayTests {
         #expect(PhoneDisplay.format("01012345678") == "010-1234-5678")
     }
     @Test func keepsInternationalPrefix() {
-        #expect(PhoneDisplay.format("+821012345678").hasPrefix("+82"))
+        #expect(PhoneDisplay.format("+821012345678", japan: false) == "010-1234-5678")
+        #expect(PhoneDisplay.format("+82 10-1234-5678", japan: false) == "010-1234-5678")
     }
 }
 

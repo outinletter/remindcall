@@ -8,9 +8,13 @@ enum PhoneDisplay {
     static var isJapan: Bool { Locale.current.region?.identifier == "JP" }
 
     static func format(_ raw: String, japan: Bool = PhoneDisplay.isJapan) -> String {
-        // 하이픈 없이 저장된 한국 휴대전화(+8210xxxxxxxx)도 같은 모양으로 보여 준다.
-        if raw.hasPrefix("+8210"), raw.count == 13, raw.dropFirst().allSatisfy(\.isNumber) {
-            return "+8210-\(raw.dropFirst(5).prefix(4))-\(raw.suffix(4))"
+        // 국가번호 +82가 붙은 국내 번호는 010-1234-5678처럼 국내 표기로 보여 준다(전화 걸 때는 원래 번호).
+        if !japan, raw.hasPrefix("+82") {
+            var national = raw.dropFirst(3).filter { !" -()".contains($0) }
+            if national.hasPrefix("0") { national.removeFirst() }
+            if (8...10).contains(national.count), national.allSatisfy(\.isNumber) {
+                return format("0" + national, japan: false)
+            }
         }
         guard raw.allSatisfy(\.isNumber), raw.count > 3, raw.count <= 11 else { return raw }
         if japan, raw.hasPrefix("0") { return formatJapan(raw) }

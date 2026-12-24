@@ -112,8 +112,16 @@ struct FavoritesView: View {
                     orderRaw: $orderRaw, enabledRaw: $enabledRaw,
                     defaultOrder: InfoField.favOrder, defaultEnabled: InfoField.favEnabled
                 ) { fields in
-                    FavoriteRow(contact: .sample, fields: fields, memo: SampleData.memo,
-                                tags: SampleData.tags, lastDate: SampleData.lastDate)
+                    // 지금 보고 있는 모양 그대로 미리 보여 준다.
+                    if photoGrid {
+                        FavoritePhotoCard(contact: .sample, fields: fields, memo: SampleData.memo,
+                                          tags: SampleData.tags, lastDate: SampleData.lastDate)
+                            .frame(width: 150)
+                            .frame(maxWidth: .infinity)
+                    } else {
+                        FavoriteRow(contact: .sample, fields: fields, memo: SampleData.memo,
+                                    tags: SampleData.tags, lastDate: SampleData.lastDate)
+                    }
                 }
             }
         }
@@ -122,6 +130,8 @@ struct FavoritesView: View {
     private var grid: some View {
         let memos = latestMemos
         let last = lastContactDates
+        let tagsByKey = Dictionary(profiles.filter { !$0.tags.isEmpty }.map { ($0.phoneKey, $0.tags) },
+                                   uniquingKeysWith: { first, _ in first })
         let fields = InfoField.visible(orderRaw: orderRaw, enabledRaw: enabledRaw)
         let columns = Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top),
                             count: typeSize.isAccessibilitySize ? 1 : 2)
@@ -130,6 +140,7 @@ struct FavoritesView: View {
                 ForEach(favoriteContacts) { contact in
                     photoCard(contact, fields: fields,
                               memo: contact.allKeys.compactMap { memos[$0] }.max { $0.createdAt < $1.createdAt }?.body,
+                              tags: contact.allKeys.compactMap { tagsByKey[$0] }.first ?? [],
                               lastDate: contact.allKeys.compactMap { last[$0] }.max())
                 }
             }
@@ -142,9 +153,10 @@ struct FavoritesView: View {
         }
     }
 
-    private func photoCard(_ contact: ContactInfo, fields: [InfoField], memo: String?, lastDate: Date?) -> some View {
+    private func photoCard(_ contact: ContactInfo, fields: [InfoField], memo: String?, tags: [String],
+                           lastDate: Date?) -> some View {
         Button { callOrOpen(contact) } label: {
-            FavoritePhotoCard(contact: contact, fields: fields, memo: memo, lastDate: lastDate)
+            FavoritePhotoCard(contact: contact, fields: fields, memo: memo, tags: tags, lastDate: lastDate)
         }
         .buttonStyle(PressableCardStyle())
         .accessibilityAction(named: Text("상세 보기")) { onSelect(contact) }
@@ -306,35 +318,18 @@ private struct FavoritePhotoCard: View {
     let contact: ContactInfo
     let fields: [InfoField]
     let memo: String?
+    let tags: [String]
     let lastDate: Date?
 
     var body: some View {
         VStack(spacing: 10) {
-            Color.clear
-                .aspectRatio(1, contentMode: .fit)
-                .overlay { photo }
+            photo
+                .frame(width: 96, height: 96)
                 .clipShape(Circle())
-                .padding(.horizontal, 14)
                 .accessibilityHidden(true)
             VStack(spacing: 3) {
                 Text(contact.displayName).font(.listName).lineLimit(1)
-                if fields.contains(.number), let phone = contact.phones.first {
-                    Text(phone.display).font(.listMeta).foregroundStyle(.secondary).lineLimit(1)
-                }
-                if fields.contains(.birthday), let badge = contact.birthdayBadge {
-                    Text("🎂 \(badge.text)")
-                        .font(.listMeta.weight(.semibold))
-                        .foregroundStyle(badge.urgent ? Color.urgent : Color.secondary)
-                        .lineLimit(1)
-                        .accessibilityLabel(contact.birthdayAccessibilityLabel ?? "")
-                }
-                if fields.contains(.memo), let memo {
-                    Text(memo).font(.listMeta).foregroundStyle(.secondary).lineLimit(1)
-                }
-                if fields.contains(.last), let lastDate {
-                    Text(lastDate.formatted(.relative(presentation: .named).locale(LanguageManager.shared.locale)))
-                        .font(.listMeta).foregroundStyle(.secondary).lineLimit(1)
-                }
+                ForEach(fields) { line($0) }
             }
             .multilineTextAlignment(.center)
             .padding(.horizontal, 8)
@@ -348,6 +343,37 @@ private struct FavoritePhotoCard: View {
         .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
+    /// 표시 설정에서 고른 순서대로 한 줄씩
+    @ViewBuilder
+    private func line(_ field: InfoField) -> some View {
+        switch field {
+        case .number:
+            if let phone = contact.phones.first { meta(phone.display) }
+        case .company:
+            if !contact.company.isEmpty { meta(contact.company) }
+        case .birthday:
+            if let badge = contact.birthdayBadge {
+                Text("🎂 \(badge.text)")
+                    .font(.listMeta.weight(.semibold))
+                    .foregroundStyle(badge.urgent ? Color.urgent : Color.secondary)
+                    .lineLimit(1)
+                    .accessibilityLabel(contact.birthdayAccessibilityLabel ?? "")
+            }
+        case .memo:
+            if let memo, !memo.isEmpty { meta(memo) }
+        case .last:
+            if let lastDate {
+                meta(lastDate.formatted(.relative(presentation: .named).locale(LanguageManager.shared.locale)))
+            }
+        case .tags:
+            if !tags.isEmpty { meta(tags.joined(separator: " · ")) }
+        }
+    }
+
+    private func meta(_ text: String) -> some View {
+        Text(text).font(.listMeta).foregroundStyle(.secondary).lineLimit(1)
+    }
+
     @ViewBuilder
     private var photo: some View {
         if let data = contact.photo, let image = UIImage(data: data) {
@@ -357,9 +383,9 @@ private struct FavoritePhotoCard: View {
                 LinearGradient(colors: [contact.tint.opacity(0.9), contact.tint.opacity(0.5)],
                                startPoint: .top, endPoint: .bottom)
                 if let first = contact.name.first, first.isLetter {
-                    Text(String(first)).font(.system(size: 56, weight: .semibold))
+                    Text(String(first)).font(.system(size: 40, weight: .semibold))
                 } else {
-                    Image(systemName: "person.fill").font(.system(size: 56))
+                    Image(systemName: "person.fill").font(.system(size: 40))
                 }
             }
             .foregroundStyle(.white)
