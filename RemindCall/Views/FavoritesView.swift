@@ -5,9 +5,9 @@ struct FavoritesView: View {
     let store: ContactsStore
     let onSelect: (ContactInfo) -> Void
 
-    @AppStorage("favFieldOrder") private var orderRaw = InfoField.favOrder
-    @AppStorage("favFieldEnabled") private var enabledRaw = InfoField.favEnabled
-    @State private var showSettings = false
+    // 목록 보기는 연락처 탭의 표시 설정을 그대로 따른다.
+    @AppStorage("listFieldOrder") private var orderRaw = InfoField.listOrder
+    @AppStorage("listFieldEnabled") private var enabledRaw = InfoField.listEnabled
     @State private var editMode = EditMode.inactive
     @AppStorage("favContactOrder") private var contactOrderRaw = ""
     @AppStorage("favSort") private var sort = FavoriteSort.manual
@@ -107,26 +107,12 @@ struct FavoritesView: View {
                         HeaderIcon(name: "arrow.up.arrow.down.circle")
                     }
                     .accessibilityLabel("정렬")
-                    if !photoGrid {
-                        Button { showSettings = true } label: { HeaderIcon(name: "slider.horizontal.3") }
-                            .accessibilityLabel("표시 설정")
-                    }
                 }
             }
             .environment(\.editMode, $editMode)
             .sensoryFeedback(.selection, trigger: photoGrid)
             .onChange(of: favoriteContacts.isEmpty) { _, isEmpty in
                 if isEmpty { editMode = .inactive }
-            }
-            .sheet(isPresented: $showSettings) {
-                FieldSettingsView(
-                    title: "즐겨찾기 표시 설정",
-                    orderRaw: $orderRaw, enabledRaw: $enabledRaw,
-                    defaultOrder: InfoField.favOrder, defaultEnabled: InfoField.favEnabled
-                ) { fields in
-                    FavoriteRow(contact: .sample, fields: fields, memo: SampleData.memo,
-                                tags: SampleData.tags, lastDate: SampleData.lastDate)
-                }
             }
         }
     }

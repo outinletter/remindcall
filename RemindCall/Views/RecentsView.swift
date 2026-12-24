@@ -11,10 +11,12 @@ struct RecentsView: View {
     @State private var selection = Set<String>()
     @State private var editMode = EditMode.inactive
     @State private var confirmClear = false
-    @State private var filter = Filter.all
     @State private var pendingDelete: ContactGroup?
 
-    private enum Filter { case all, calls, notes }
+    // 연락처 탭의 표시 설정을 그대로 따른다.
+    @AppStorage("listFieldOrder") private var orderRaw = InfoField.listOrder
+    @AppStorage("listFieldEnabled") private var enabledRaw = InfoField.listEnabled
+    @Query private var profiles: [ContactProfile]
     @Query(sort: \CallLog.calledAt, order: .reverse) private var calls: [CallLog]
     @Query(sort: \ContactNote.createdAt, order: .reverse) private var notes: [ContactNote]
     @Query(filter: #Predicate<ContactProfile> { $0.isFavorite }) private var favorites: [ContactProfile]
@@ -37,28 +39,12 @@ struct RecentsView: View {
     }
 
     /// 같은 연락처(번호가 여러 개여도)는 하나로 묶는다.
-    private var clearTitle: String {
-        switch filter {
-        case .all: L("모든 기록을 지울까요?")
-        case .calls: L("통화 기록을 모두 지울까요?")
-        case .notes: L("메모를 모두 지울까요?")
-        }
-    }
-
-    private var clearMessage: String {
-        switch filter {
-        case .all: L("RemindCall에서 건 통화 기록과 메모가 모두 지워지며 되돌릴 수 없습니다.")
-        case .calls: L("RemindCall에서 건 통화 기록이 모두 지워지며 되돌릴 수 없습니다. 메모는 남습니다.")
-        case .notes: L("남긴 메모가 모두 지워지며 되돌릴 수 없습니다. 통화 기록은 남습니다.")
-        }
-    }
-
     private var groups: [ContactGroup] {
-        let callEvents = filter == .notes ? [] : calls.map {
+        let callEvents = calls.map {
             Event(id: "c-\(String(describing: $0.persistentModelID))", key: $0.phoneKey,
                   date: $0.calledAt, isCall: true, text: $0.calledAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: LanguageManager.shared.locale)), call: $0, note: nil)
         }
-        let noteEvents = filter == .calls ? [] : notes.map {
+        let noteEvents = notes.map {
             Event(id: "n-\(String(describing: $0.persistentModelID))", key: $0.phoneKey,
                   date: $0.createdAt, isCall: false, text: $0.body, call: nil, note: $0)
         }
@@ -105,14 +91,6 @@ struct RecentsView: View {
                             .frame(minHeight: 44)
                         Spacer(minLength: 0)
                     }
-                    Picker("보기", selection: $filter) {
-                        Text("전체").tag(Filter.all)
-                        Text("통화").tag(Filter.calls)
-                        Text("filter.notes").tag(Filter.notes)
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(maxWidth: editMode.isEditing ? 150 : 200)
-                    .onChange(of: filter) { selection.removeAll() }
                     EditButton().frame(minWidth: 44, minHeight: 44)
                 }
             }
@@ -128,15 +106,15 @@ struct RecentsView: View {
                     }
                 }
             }
-            .confirmationDialog(clearTitle, isPresented: $confirmClear, titleVisibility: .visible) {
+            .confirmationDialog("모든 기록을 지울까요?", isPresented: $confirmClear, titleVisibility: .visible) {
                 Button("전체 지우기", role: .destructive) {
-                    if filter != .notes { calls.forEach { context.delete($0) } }
-                    if filter != .calls { notes.forEach { context.delete($0) } }
+                    calls.forEach { context.delete($0) }
+                    notes.forEach { context.delete($0) }
                     selection.removeAll()
                     editMode = .inactive
                 }
             } message: {
-                Text(clearMessage)
+                Text("RemindCall에서 건 통화 기록과 메모가 모두 지워지며 되돌릴 수 없습니다.")
             }
             .confirmationDialog("이 연락처의 기록을 모두 지울까요?",
                                 isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
@@ -166,36 +144,11 @@ struct RecentsView: View {
             Button {
                 call(group.latest, contact: contact)
             } label: {
-                HStack(spacing: 12) {
+                Group {
                     if let contact {
-                        AvatarView(contact: contact, size: 40)
-                            .overlay(alignment: .bottomTrailing) {
-                                Image(systemName: group.latest.isCall ? "phone.arrow.up.right.circle.fill" : "note.text")
-                                    .font(.caption2)
-                                    .symbolRenderingMode(.palette)
-                                    .foregroundStyle(.white, group.latest.isCall ? Color.callGreen : .indigo)
-                                    .offset(x: 3, y: 3)
-                            }
-                            .accessibilityHidden(true)
+                        contactRow(contact, group: group)
                     } else {
-                        Image(systemName: group.latest.isCall ? "phone.arrow.up.right" : "note.text")
-                            .foregroundStyle(group.latest.isCall ? Color.callGreen : .indigo)
-                            .frame(width: 40)
-                    }
-                    VStack(alignment: .leading, spacing: 4) {
-                        // 시각은 이름 줄에 두어 아랫줄들이 행 너비를 다 쓰게 한다.
-                        HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            Text(contact?.displayName ?? group.latest.key).font(.listName).lineLimit(1)
-                            if count > 1 { Text(verbatim: "(\(count))").font(.listBody).foregroundStyle(.secondary).fixedSize() }
-                            Spacer(minLength: 8)
-                            Text(Self.timeText(group.latest.date))
-                                .font(.listMeta)
-                                .foregroundStyle(.secondary)
-                                .fixedSize()
-                        }
-                        .foregroundStyle(.primary)
-                        if !preview.isCall { Text(preview.text).font(.listBody).foregroundStyle(.secondary).lineLimit(1) }
-                        if let contact { infoLine(contact) }
+                        unknownRow(group, preview: preview)
                     }
                 }
                 .frame(minHeight: 44)
@@ -236,39 +189,39 @@ struct RecentsView: View {
         }
     }
 
-    /// 번호 · 띠·생일
-    @ViewBuilder
-    private func infoLine(_ contact: ContactInfo) -> some View {
-        let badge = contact.birthdayBadge
-        let number = contact.phones.first?.display
-        if badge != nil || number != nil {
-            // 한 줄에 다 안 들어가면(큰 글자 크기) 번호 아래로 내린다. 번호는 자르지 않는다.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 6) {
-                    if let number { Text(number).monospacedDigit().fixedSize() }
-                    birthLine(badge, icon: contact.birthdayIcon, accessibilityText: contact.birthdayAccessibilityLabel)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    if let number { Text(number).monospacedDigit() }
-                    birthLine(badge, icon: contact.birthdayIcon, accessibilityText: contact.birthdayAccessibilityLabel)
-                }
-            }
-            .font(.listBody)
-            .foregroundStyle(.secondary)
-        }
+    private func contactRow(_ contact: ContactInfo, group: ContactGroup) -> some View {
+        let keys = Set(contact.allKeys)
+        let lastCall = calls.first { keys.contains($0.phoneKey) }?.calledAt
+        let memo = notes.first { keys.contains($0.phoneKey) } // 최신순
+        return ContactRow(
+            contact: contact,
+            // 마지막 연락은 이름 줄의 시각이 대신한다.
+            fields: InfoField.visible(orderRaw: orderRaw, enabledRaw: enabledRaw).filter { $0 != .last },
+            memo: memo?.body,
+            tags: profiles.first { keys.contains($0.phoneKey) && !$0.tags.isEmpty }?.tags ?? [],
+            isFavorite: favorites.contains { keys.contains($0.phoneKey) },
+            showStar: true,
+            lastDate: lastCall,
+            trailing: Self.timeText(group.latest.date),
+            count: group.events.count
+        )
     }
 
-    @ViewBuilder
-    private func birthLine(_ badge: (text: String, urgent: Bool)?, icon: String?, accessibilityText: String? = nil) -> some View {
-        if let badge {
-            HStack(spacing: 4) {
-                if let icon { ZodiacCircle(icon: icon) }
-                Text(badge.text)
-                    .font(.listMeta.weight(.semibold))
-                    .foregroundStyle(badge.urgent ? Color.urgent : Color.secondary)
-            }.fixedSize()
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(accessibilityText ?? badge.text)
+    /// 연락처에 없는 번호
+    private func unknownRow(_ group: ContactGroup, preview: Event) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: group.latest.isCall ? "phone.arrow.up.right" : "note.text")
+                .foregroundStyle(group.latest.isCall ? Color.callGreen : .indigo)
+                .frame(width: 40)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(group.latest.key).font(.listName).lineLimit(1)
+                    if group.events.count > 1 { Text(verbatim: "(\(group.events.count))").font(.listBody).foregroundStyle(.secondary).fixedSize() }
+                    Spacer(minLength: 8)
+                    Text(Self.timeText(group.latest.date)).font(.listMeta).foregroundStyle(.secondary).fixedSize()
+                }
+                if !preview.isCall { Text(preview.text).font(.listBody).foregroundStyle(.secondary).lineLimit(1) }
+            }
         }
     }
 

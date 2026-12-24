@@ -278,6 +278,8 @@ struct ContactRow: View {
     let showStar: Bool
     let lastDate: Date?
     let trailing: String?
+    /// 이름 옆에 붙이는 기록 수(최근 탭). 1 이하면 표시하지 않는다.
+    var count = 0
 
     /// 번호 줄이 있으면 생일은 그 줄 오른쪽에 붙인다.
     private var birthdayInline: Bool {
@@ -309,6 +311,7 @@ struct ContactRow: View {
                 HStack(spacing: 6) {
                     Text(contact.displayName).font(.listName).foregroundStyle(.primary).lineLimit(1)
                         .layoutPriority(1)
+                    if count > 1 { Text(verbatim: "(\(count))").font(.listBody).foregroundStyle(.secondary).fixedSize() }
                     // 그룹(태그)은 이름과 같은 줄에
                     if lines.contains(.tags), !largeText { tagChips }
                     Spacer(minLength: 4)
