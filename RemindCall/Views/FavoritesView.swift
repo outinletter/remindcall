@@ -76,8 +76,10 @@ struct FavoritesView: View {
                         unmatchedList
                             .listRowSeparator(.hidden)
                             .themedRow()
-                        if !favoriteContacts.isEmpty, !editMode.isEditing {
-                            ListHint(text: "누르면 전화, ⓘ로 상세 보기")
+                        if !favoriteContacts.isEmpty {
+                            ListHint(text: editMode.isEditing
+                                     ? "삭제해도 즐겨찾기에서만 빠지고 연락처는 남습니다"
+                                     : "누르면 전화, ⓘ로 상세 보기")
                                 .themedRow()
                         }
                     }
@@ -87,41 +89,43 @@ struct FavoritesView: View {
             .pageHeader("즐겨찾기") {
                 if !favoriteContacts.isEmpty {
                     EditButton().frame(minWidth: 44, minHeight: 44)
-                    Button {
-                        withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) { photoGrid.toggle() }
+                    if !editMode.isEditing {
+                        Button {
+                            withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) { photoGrid.toggle() }
+                        } label: {
+                            HeaderIcon(name: photoGrid ? "list.bullet" : "square.grid.2x2")
+                        }
+                        .accessibilityLabel(photoGrid ? L("목록으로 보기") : L("큰 사진으로 보기"))
+                    }
+                }
+                if !editMode.isEditing {
+                    Menu {
+                        Picker("정렬", selection: $sort) {
+                            ForEach(FavoriteSort.allCases, id: \.self) { Text($0.title).tag($0) }
+                        }
                     } label: {
-                        HeaderIcon(name: photoGrid ? "list.bullet" : "square.grid.2x2")
+                        HeaderIcon(name: "arrow.up.arrow.down.circle")
                     }
-                    .accessibilityLabel(photoGrid ? L("목록으로 보기") : L("큰 사진으로 보기"))
-                }
-                Menu {
-                    Picker("정렬", selection: $sort) {
-                        ForEach(FavoriteSort.allCases, id: \.self) { Text($0.title).tag($0) }
+                    .accessibilityLabel("정렬")
+                    if !photoGrid {
+                        Button { showSettings = true } label: { HeaderIcon(name: "slider.horizontal.3") }
+                            .accessibilityLabel("표시 설정")
                     }
-                } label: {
-                    HeaderIcon(name: "arrow.up.arrow.down.circle")
                 }
-                .accessibilityLabel("정렬")
-                Button { showSettings = true } label: { HeaderIcon(name: "slider.horizontal.3") }
-                    .accessibilityLabel("표시 설정")
             }
             .environment(\.editMode, $editMode)
+            .sensoryFeedback(.selection, trigger: photoGrid)
+            .onChange(of: favoriteContacts.isEmpty) { _, isEmpty in
+                if isEmpty { editMode = .inactive }
+            }
             .sheet(isPresented: $showSettings) {
                 FieldSettingsView(
                     title: "즐겨찾기 표시 설정",
                     orderRaw: $orderRaw, enabledRaw: $enabledRaw,
                     defaultOrder: InfoField.favOrder, defaultEnabled: InfoField.favEnabled
                 ) { fields in
-                    // 지금 보고 있는 모양 그대로 미리 보여 준다.
-                    if photoGrid {
-                        FavoritePhotoCard(contact: .sample, fields: fields, memo: SampleData.memo,
-                                          tags: SampleData.tags, lastDate: SampleData.lastDate)
-                            .frame(width: 150)
-                            .frame(maxWidth: .infinity)
-                    } else {
-                        FavoriteRow(contact: .sample, fields: fields, memo: SampleData.memo,
-                                    tags: SampleData.tags, lastDate: SampleData.lastDate)
-                    }
+                    FavoriteRow(contact: .sample, fields: fields, memo: SampleData.memo,
+                                tags: SampleData.tags, lastDate: SampleData.lastDate)
                 }
             }
         }
@@ -129,19 +133,13 @@ struct FavoritesView: View {
 
     private var grid: some View {
         let memos = latestMemos
-        let last = lastContactDates
-        let tagsByKey = Dictionary(profiles.filter { !$0.tags.isEmpty }.map { ($0.phoneKey, $0.tags) },
-                                   uniquingKeysWith: { first, _ in first })
-        let fields = InfoField.visible(orderRaw: orderRaw, enabledRaw: enabledRaw)
         let columns = Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top),
                             count: typeSize.isAccessibilitySize ? 1 : 2)
         return ScrollView {
             LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(favoriteContacts) { contact in
-                    photoCard(contact, fields: fields,
-                              memo: contact.allKeys.compactMap { memos[$0] }.max { $0.createdAt < $1.createdAt }?.body,
-                              tags: contact.allKeys.compactMap { tagsByKey[$0] }.first ?? [],
-                              lastDate: contact.allKeys.compactMap { last[$0] }.max())
+                    photoCard(contact,
+                              memo: contact.allKeys.compactMap { memos[$0] }.max { $0.createdAt < $1.createdAt }?.body)
                 }
             }
             .padding(.horizontal, 16)
@@ -153,21 +151,15 @@ struct FavoritesView: View {
         }
     }
 
-    private func photoCard(_ contact: ContactInfo, fields: [InfoField], memo: String?, tags: [String],
-                           lastDate: Date?) -> some View {
+    private func photoCard(_ contact: ContactInfo, memo: String?) -> some View {
         Button { callOrOpen(contact) } label: {
-            FavoritePhotoCard(contact: contact, fields: fields, memo: memo, tags: tags, lastDate: lastDate)
+            FavoritePhotoCard(contact: contact, memo: memo)
         }
         .buttonStyle(PressableCardStyle())
         .accessibilityAction(named: Text("상세 보기")) { onSelect(contact) }
         .overlay(alignment: .topTrailing) {
             Button { onSelect(contact) } label: {
-                Image(systemName: "info")
-                    .font(.body.weight(.semibold))
-                    .frame(width: 32, height: 32)
-                    .background(.ultraThinMaterial, in: Circle())
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+                HeaderIcon(name: "info.circle").foregroundStyle(Color.accentColor)
             }
             .buttonStyle(.plain)
             .padding(4)
@@ -201,15 +193,21 @@ struct FavoritesView: View {
                                        uniquingKeysWith: { first, _ in first })
             let fields = InfoField.visible(orderRaw: orderRaw, enabledRaw: enabledRaw)
             ForEach(contacts) { contact in
-                cardButton(contact, fields: fields, memos: memos, tagsByKey: tagsByKey, last: last)
-                    .listRowInsets(EdgeInsets(top: 16, leading: 28, bottom: 16, trailing: 20))
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .fill(Color.primary.opacity(0.08))
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 4)
-                    )
+                if editMode.isEditing {
+                    // 편집 중에는 밀기·길게 누르기 동작을 붙이지 않는다(삭제 버튼과 겹친다).
+                    editRow(contact)
+                        .themedRow()
+                } else {
+                    cardButton(contact, fields: fields, memos: memos, tagsByKey: tagsByKey, last: last)
+                        .listRowInsets(EdgeInsets(top: 16, leading: 28, bottom: 16, trailing: 20))
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(
+                            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                .fill(Color.primary.opacity(0.08))
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 4)
+                        )
+                }
             }
             .onMove { from, to in
                 var moved = contacts
@@ -221,6 +219,20 @@ struct FavoritesView: View {
                 offsets.forEach { ContactActions.setFavorite(contacts[$0], false, context: context) }
             }
         }
+    }
+
+    private func editRow(_ contact: ContactInfo) -> some View {
+        HStack(spacing: 12) {
+            AvatarView(contact: contact, size: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(contact.displayName).font(.listName)
+                if let phone = contact.phones.first {
+                    Text(phone.display).font(.listMeta).foregroundStyle(.secondary)
+                }
+            }
+        }
+        .frame(minHeight: 44)
+        .accessibilityElement(children: .combine)
     }
 
     /// 즐겨찾기로 저장했지만 지금 연락처에서 번호를 찾지 못한 항목
@@ -255,7 +267,6 @@ struct FavoritesView: View {
         // 전화 앱처럼: 행을 누르면 바로 전화(번호가 없으면 상세 카드), ⓘ는 상세 카드.
         HStack(spacing: 4) {
         Button {
-            guard !editMode.isEditing else { return }
             callOrOpen(contact)
         } label: {
             FavoriteRow(
@@ -267,13 +278,11 @@ struct FavoritesView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAction(named: Text("상세 보기")) { onSelect(contact) }
-        if !editMode.isEditing {
-            Button { onSelect(contact) } label: {
-                HeaderIcon(name: "info.circle").foregroundStyle(Color.accentColor)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(L("상세 보기"))
+        Button { onSelect(contact) } label: {
+            HeaderIcon(name: "info.circle").foregroundStyle(Color.accentColor)
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L("상세 보기"))
         }
         .contactMenu(contact, isFavorite: true, swipe: true, onOpen: { onSelect(contact) })
     }
@@ -313,13 +322,17 @@ struct FavoriteRow: View {
     }
 }
 
-/// 큰 사진 카드: 원형 사진(없으면 첫 글자) 아래에 이름과 고른 정보.
+/// 큰 사진 카드: 원형 사진, 이름, 한 줄(최근 메모, 없으면 번호). 생일은 가까울 때만.
 private struct FavoritePhotoCard: View {
     let contact: ContactInfo
-    let fields: [InfoField]
     let memo: String?
-    let tags: [String]
-    let lastDate: Date?
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var detail: String? {
+        if let memo, !memo.isEmpty { return memo }
+        return contact.phones.first?.display
+    }
 
     var body: some View {
         VStack(spacing: 10) {
@@ -327,51 +340,30 @@ private struct FavoritePhotoCard: View {
                 .frame(width: 96, height: 96)
                 .clipShape(Circle())
                 .accessibilityHidden(true)
-            VStack(spacing: 3) {
-                Text(contact.displayName).font(.listName).lineLimit(1)
-                ForEach(fields) { line($0) }
+            VStack(spacing: 4) {
+                Text(contact.displayName).font(.listName)
+                    .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                if let detail {
+                    Text(detail).font(.listMeta).foregroundStyle(.secondary)
+                        .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+                }
+                if let badge = contact.birthdayBadge, badge.urgent {
+                    Label(badge.text, systemImage: "gift")
+                        .font(.listMeta.weight(.semibold))
+                        .foregroundStyle(Color.urgent)
+                        .accessibilityLabel(contact.birthdayAccessibilityLabel ?? badge.text)
+                }
             }
             .multilineTextAlignment(.center)
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity)
         }
-        .padding(.top, 16)
-        .padding(.bottom, 12)
+        .padding(.top, 20)
+        .padding(.bottom, 14)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Color.primary.opacity(0.08))
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-
-    /// 표시 설정에서 고른 순서대로 한 줄씩
-    @ViewBuilder
-    private func line(_ field: InfoField) -> some View {
-        switch field {
-        case .number:
-            if let phone = contact.phones.first { meta(phone.display) }
-        case .company:
-            if !contact.company.isEmpty { meta(contact.company) }
-        case .birthday:
-            if let badge = contact.birthdayBadge {
-                Text("🎂 \(badge.text)")
-                    .font(.listMeta.weight(.semibold))
-                    .foregroundStyle(badge.urgent ? Color.urgent : Color.secondary)
-                    .lineLimit(1)
-                    .accessibilityLabel(contact.birthdayAccessibilityLabel ?? "")
-            }
-        case .memo:
-            if let memo, !memo.isEmpty { meta(memo) }
-        case .last:
-            if let lastDate {
-                meta(lastDate.formatted(.relative(presentation: .named).locale(LanguageManager.shared.locale)))
-            }
-        case .tags:
-            if !tags.isEmpty { meta(tags.joined(separator: " · ")) }
-        }
-    }
-
-    private func meta(_ text: String) -> some View {
-        Text(text).font(.listMeta).foregroundStyle(.secondary).lineLimit(1)
     }
 
     @ViewBuilder
