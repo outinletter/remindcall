@@ -87,7 +87,6 @@ struct FavoritesView: View {
             .pageHeader("즐겨찾기") {
                 if !favoriteContacts.isEmpty {
                     EditButton().frame(minWidth: 44, minHeight: 44)
-                    Spacer(minLength: 0)
                     Button {
                         withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) { photoGrid.toggle() }
                     } label: {
@@ -191,9 +190,14 @@ struct FavoritesView: View {
             let fields = InfoField.visible(orderRaw: orderRaw, enabledRaw: enabledRaw)
             ForEach(contacts) { contact in
                 cardButton(contact, fields: fields, memos: memos, tagsByKey: tagsByKey, last: last)
-                    .themedRow()
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 8))
-                    .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 52 }
+                    .listRowInsets(EdgeInsets(top: 16, leading: 28, bottom: 16, trailing: 20))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .fill(Color.primary.opacity(0.08))
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 4)
+                    )
             }
             .onMove { from, to in
                 var moved = contacts
@@ -278,7 +282,7 @@ struct FavoritesView: View {
     }
 }
 
-/// 즐겨찾기 행. 연락처 목록과 같은 ContactRow를 쓰고, 마지막 연락 시점은 이름 줄 오른쪽에 둔다.
+/// 즐겨찾기 행. 연락처 목록과 같은 ContactRow를 쓴다.
 struct FavoriteRow: View {
     let contact: ContactInfo
     let fields: [InfoField]
@@ -289,10 +293,9 @@ struct FavoriteRow: View {
     var body: some View {
         ContactRow(
             contact: contact,
-            fields: fields.filter { $0 != .last },
+            fields: fields,
             memo: memo, tags: tags, isFavorite: true, showStar: false, lastDate: lastDate,
-            trailing: fields.contains(.last)
-                ? lastDate.map { $0.formatted(.relative(presentation: .named).locale(LanguageManager.shared.locale)) } : nil
+            trailing: nil
         )
         .contentShape(Rectangle())
     }
@@ -339,6 +342,7 @@ private struct FavoritePhotoCard: View {
         }
         .padding(.top, 16)
         .padding(.bottom, 12)
+        .frame(maxHeight: .infinity, alignment: .top)
         .background(Color.primary.opacity(0.08))
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 18, style: .continuous))
