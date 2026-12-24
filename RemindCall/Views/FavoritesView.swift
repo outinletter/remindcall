@@ -75,8 +75,10 @@ struct FavoritesView: View {
                         favoriteRows
                         unmatchedList
                             .listRowSeparator(.hidden)
+                            .themedRow()
                         if !favoriteContacts.isEmpty, !editMode.isEditing {
                             ListHint(text: "누르면 전화, ⓘ로 상세 보기")
+                                .themedRow()
                         }
                     }
                     .listStyle(.plain)
@@ -180,6 +182,7 @@ struct FavoritesView: View {
                                    description: Text("연락처 카드의 별 버튼으로 추가하세요."))
                 .padding(.top, 40)
                 .listRowSeparator(.hidden)
+                .themedRow()
         } else {
             let memos = latestMemos
             let last = lastContactDates
@@ -188,6 +191,7 @@ struct FavoritesView: View {
             let fields = InfoField.visible(orderRaw: orderRaw, enabledRaw: enabledRaw)
             ForEach(contacts) { contact in
                 cardButton(contact, fields: fields, memos: memos, tagsByKey: tagsByKey, last: last)
+                    .themedRow()
                     .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 8))
                     .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 52 }
             }
@@ -331,7 +335,7 @@ private struct FavoritePhotoCard: View {
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Color(.secondarySystemBackground))
+        .background(Color.primary.opacity(0.08))
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 18, style: .continuous))
     }

@@ -227,6 +227,7 @@ struct ContactListView: View {
                 )
             }
             .contactMenu(contact, isFavorite: favorite, swipe: true)
+            .themedRow()
             .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
             .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 52 }
         }

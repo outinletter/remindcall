@@ -61,6 +61,19 @@ private struct PhoneThemeModifier: ViewModifier {
     }
 }
 
+/// 다크 모드에서는 목록 행의 검은 기본 배경을 없애 뒤의 그라데이션이 이어지게 한다.
+private struct ThemedRowModifier: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content.listRowBackground(colorScheme == .dark ? Color.clear : nil)
+    }
+}
+
+extension View {
+    func themedRow() -> some View { modifier(ThemedRowModifier()) }
+}
+
 /// 모든 탭이 같이 쓰는 머리줄: 왼쪽 제목, 같은 줄 오른쪽에 컨트롤. 검색창은 내용 쪽 첫 줄에 둔다.
 /// 손쉬운 사용 큰 글자에서는 컨트롤을 아랫줄로 내린다.
 private struct PageHeader<Controls: View>: View {

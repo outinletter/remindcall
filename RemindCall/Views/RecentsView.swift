@@ -64,6 +64,7 @@ struct RecentsView: View {
                     List(selection: $selection) {
                         ForEach(groups) { group in
                             groupRow(group)
+                                .themedRow()
                                 .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 52 }
                                 .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 8))
                                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -75,6 +76,7 @@ struct RecentsView: View {
                                 }
                         }
                         ListHint(text: "RemindCall에서 건 통화만 표시됩니다 · 부재중은 전화 앱에서")
+                            .themedRow()
                     }
                     .listStyle(.plain)
                 }
