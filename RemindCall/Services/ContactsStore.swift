@@ -102,17 +102,18 @@ struct ContactInfo: Identifiable, Hashable {
         SajuSetting.shared.isOn ? BirthInfo(birthday)?.animal : StarSign(birthday)?.symbol
     }
 
-    /// 생일 표시 규칙(모든 화면 공통): 오늘 / 30일 이내 D-day / 그 밖에는 날짜
+    /// 생일 표시 규칙(모든 화면 공통): 오늘 / 30일 이내 D-day · 날짜 / 그 밖에는 날짜
     var birthdayBadge: (text: String, urgent: Bool)? {
         guard let next = nextBirthday else { return nil }
         let animal = "" // 띠·별자리 아이콘은 birthdayIcon으로 따로 그린다.
         if next.days == 0 { return (animal + L("오늘"), true) }
-        if next.days <= 30 { return (animal + "D-\(next.days)", next.days <= 7) }
+        let monthDay = next.date.formatted(.dateTime.month().day().locale(LanguageManager.shared.locale))
+        if next.days <= 30 { return (animal + "D-\(next.days) · \(monthDay)", next.days <= 7) }
         // 출생 연도가 있으면 "1953.5.9"처럼 간결하게 연도까지 보여 준다.
         if let birth = birthday, let year = birth.year, year > 1900, let month = birth.month, let day = birth.day {
             return (animal + "\(year).\(month).\(day)", false)
         }
-        return (animal + next.date.formatted(.dateTime.month().day().locale(LanguageManager.shared.locale)), false)
+        return (animal + monthDay, false)
     }
 
     func matches(_ query: String) -> Bool {
