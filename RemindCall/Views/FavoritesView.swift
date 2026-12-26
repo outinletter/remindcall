@@ -119,13 +119,20 @@ struct FavoritesView: View {
 
     private var grid: some View {
         let memos = latestMemos
+        let last = lastContactDates
+        let tags = tagsByKey
+        let fields = InfoField.visible(orderRaw: orderRaw, enabledRaw: enabledRaw)
         let columns = Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top),
                             count: typeSize.isAccessibilitySize ? 1 : 2)
         return ScrollView {
             LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(favoriteContacts) { contact in
-                    photoCard(contact,
-                              memo: contact.allKeys.compactMap { memos[$0] }.max { $0.createdAt < $1.createdAt }?.body)
+                    photoCard(contact, FavoritePhotoCard(
+                        contact: contact, fields: fields,
+                        memo: contact.allKeys.compactMap { memos[$0] }.max { $0.createdAt < $1.createdAt }?.body,
+                        tags: contact.allKeys.compactMap { tags[$0] }.first ?? [],
+                        lastDate: contact.allKeys.compactMap { last[$0] }.max()
+                    ))
                 }
             }
             .padding(.horizontal, 16)
@@ -137,9 +144,9 @@ struct FavoritesView: View {
         }
     }
 
-    private func photoCard(_ contact: ContactInfo, memo: String?) -> some View {
+    private func photoCard(_ contact: ContactInfo, _ card: FavoritePhotoCard) -> some View {
         Button { callOrOpen(contact) } label: {
-            FavoritePhotoCard(contact: contact, memo: memo)
+            card
         }
         .buttonStyle(PressableCardStyle())
         .accessibilityAction(named: Text("상세 보기")) { onSelect(contact) }
@@ -175,8 +182,7 @@ struct FavoritesView: View {
         } else {
             let memos = latestMemos
             let last = lastContactDates
-            let tagsByKey = Dictionary(profiles.filter { !$0.tags.isEmpty }.map { ($0.phoneKey, $0.tags) },
-                                       uniquingKeysWith: { first, _ in first })
+            let tagsByKey = tagsByKey
             let fields = InfoField.visible(orderRaw: orderRaw, enabledRaw: enabledRaw)
             ForEach(contacts) { contact in
                 if editMode.isEditing {
@@ -273,6 +279,11 @@ struct FavoritesView: View {
         .contactMenu(contact, isFavorite: true, swipe: true, onOpen: { onSelect(contact) })
     }
 
+    private var tagsByKey: [String: [String]] {
+        Dictionary(profiles.filter { !$0.tags.isEmpty }.map { ($0.phoneKey, $0.tags) },
+                   uniquingKeysWith: { first, _ in first })
+    }
+
     private var latestMemos: [String: ContactNote] {
         var result: [String: ContactNote] = [:]
         for note in notes where note.createdAt > (result[note.phoneKey]?.createdAt ?? .distantPast) {
@@ -308,17 +319,17 @@ struct FavoriteRow: View {
     }
 }
 
-/// 큰 사진 카드: 원형 사진, 이름, 한 줄(최근 메모, 없으면 번호). 생일은 가까울 때만.
+/// 큰 사진 카드: 원형 사진, 이름, 아래에 연락처 탭의 표시 설정 항목.
 private struct FavoritePhotoCard: View {
     let contact: ContactInfo
+    let fields: [InfoField]
     let memo: String?
+    let tags: [String]
+    let lastDate: Date?
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var detail: String? {
-        if let memo, !memo.isEmpty { return memo }
-        return contact.phones.first?.display
-    }
+    private var lineLimit: Int { typeSize.isAccessibilitySize ? 3 : 1 }
 
     var body: some View {
         VStack(spacing: 10) {
@@ -328,16 +339,9 @@ private struct FavoritePhotoCard: View {
                 .accessibilityHidden(true)
             VStack(spacing: 4) {
                 Text(contact.displayName).font(.listName)
-                    .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-                if let detail {
-                    Text(detail).font(.listMeta).foregroundStyle(.secondary)
-                        .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-                }
-                if let badge = contact.birthdayBadge, badge.urgent {
-                    Label(badge.text, systemImage: "gift")
-                        .font(.listMeta.weight(.semibold))
-                        .foregroundStyle(Color.urgent)
-                        .accessibilityLabel(contact.birthdayAccessibilityLabel ?? badge.text)
+                    .lineLimit(lineLimit)
+                ForEach(fields) { field in
+                    line(field)
                 }
             }
             .multilineTextAlignment(.center)
@@ -350,6 +354,60 @@ private struct FavoritePhotoCard: View {
         .background(Color.primary.opacity(0.08))
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    @ViewBuilder
+    private func line(_ field: InfoField) -> some View {
+        switch field {
+        case .number:
+            // 이름이 번호 자체이면 같은 숫자를 되풀이하지 않는다.
+            if let phone = contact.phones.first,
+               contact.name.filter(\.isNumber) != phone.number.filter(\.isNumber) || contact.name.contains(where: \.isLetter) {
+                meta(phone.display)
+            }
+        case .company:
+            if !contact.company.isEmpty, contact.company != contact.name { meta(contact.company) }
+        case .birthday:
+            if let badge = contact.birthdayBadge {
+                HStack(spacing: 4) {
+                    if let icon = contact.birthdayIcon { ZodiacCircle(icon: icon) }
+                    Text(badge.text)
+                        .font(.listMeta.weight(.semibold))
+                        .foregroundStyle(badge.urgent ? Color.urgent : Color.secondary)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(contact.birthdayAccessibilityLabel ?? badge.text)
+            }
+        case .last:
+            if let lastDate {
+                meta(L("연락 \(lastDate.formatted(.relative(presentation: .named).locale(LanguageManager.shared.locale)))"))
+            }
+        case .memo:
+            if let memo, !memo.isEmpty {
+                Label(memo.replacingOccurrences(of: "\n", with: " "), systemImage: "note.text")
+                    .font(.listMeta).foregroundStyle(.secondary)
+                    .lineLimit(typeSize.isAccessibilitySize ? 3 : 2)
+            }
+        case .tags:
+            if !tags.isEmpty {
+                HStack(spacing: 4) {
+                    ForEach(tags.prefix(2), id: \.self) { tag in
+                        Text(tag)
+                            .font(.caption)
+                            .lineLimit(1)
+                            .padding(.horizontal, 8).padding(.vertical, 2)
+                            .background(.secondary.opacity(0.18), in: Capsule())
+                    }
+                    if tags.count > 2 {
+                        Text("+\(tags.count - 2)").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+    }
+
+    private func meta(_ text: String) -> some View {
+        Text(text).font(.listMeta).foregroundStyle(.secondary).lineLimit(lineLimit)
     }
 
     @ViewBuilder
