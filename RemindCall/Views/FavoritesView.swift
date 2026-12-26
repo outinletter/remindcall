@@ -138,7 +138,6 @@ struct FavoritesView: View {
             .padding(.horizontal, 16)
             VStack(spacing: 12) {
                 unmatchedList
-                ListHint(text: "누르면 전화, ⓘ로 상세 보기")
             }
             .padding(16)
         }
@@ -329,6 +328,9 @@ private struct FavoritePhotoCard: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    /// 카드 배경 위에서도 잘 읽히도록 .secondary보다 진하게.
+    private static let metaColor = Color.primary.opacity(0.75)
+
     private var lineLimit: Int { typeSize.isAccessibilitySize ? 3 : 1 }
 
     var body: some View {
@@ -337,6 +339,18 @@ private struct FavoritePhotoCard: View {
                 .frame(width: 96, height: 96)
                 .clipShape(Circle())
                 .accessibilityHidden(true)
+                .overlay(alignment: .bottomTrailing) {
+                    // 누르면 전화가 걸린다는 표시. 번호가 없으면 상세 카드가 열리므로 붙이지 않는다.
+                    if !contact.phones.isEmpty {
+                        Image(systemName: "phone.fill")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(Color(.systemBackground))
+                            .frame(width: 30, height: 30)
+                            .background(Color.accentColor, in: Circle())
+                            .overlay(Circle().stroke(Color(.systemBackground), lineWidth: 2))
+                            .accessibilityLabel(L("전화"))
+                    }
+                }
             VStack(spacing: 4) {
                 Text(contact.displayName).font(.listName)
                     .lineLimit(lineLimit)
@@ -351,8 +365,10 @@ private struct FavoritePhotoCard: View {
         .padding(.top, 20)
         .padding(.bottom, 14)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Color.primary.opacity(0.08))
+        .background(Color.primary.opacity(0.04))
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
+            .strokeBorder(Color.primary.opacity(0.1)))
         .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
@@ -373,7 +389,7 @@ private struct FavoritePhotoCard: View {
                     if let icon = contact.birthdayIcon { ZodiacCircle(icon: icon) }
                     Text(badge.text)
                         .font(.listMeta.weight(.semibold))
-                        .foregroundStyle(badge.urgent ? Color.urgent : Color.secondary)
+                        .foregroundStyle(badge.urgent ? Color.urgent : Self.metaColor)
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(contact.birthdayAccessibilityLabel ?? badge.text)
@@ -385,7 +401,7 @@ private struct FavoritePhotoCard: View {
         case .memo:
             if let memo, !memo.isEmpty {
                 Label(memo.replacingOccurrences(of: "\n", with: " "), systemImage: "note.text")
-                    .font(.listMeta).foregroundStyle(.secondary)
+                    .font(.listMeta).foregroundStyle(Self.metaColor)
                     .lineLimit(typeSize.isAccessibilitySize ? 3 : 2)
             }
         case .tags:
@@ -407,7 +423,7 @@ private struct FavoritePhotoCard: View {
     }
 
     private func meta(_ text: String) -> some View {
-        Text(text).font(.listMeta).foregroundStyle(.secondary).lineLimit(lineLimit)
+        Text(text).font(.listMeta).foregroundStyle(Self.metaColor).lineLimit(lineLimit)
     }
 
     @ViewBuilder
